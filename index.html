@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<template id="__bundler_thumbnail" data-bg-color="#efe8dc">
+  <svg viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+    <rect width="120" height="80" fill="#efe8dc"/>
+    <rect x="34" y="20" width="52" height="40" rx="6" fill="#fffdf8" stroke="#43362a" stroke-width="1.5"/>
+    <circle cx="46" cy="34" r="4" fill="#43362a"/>
+    <rect x="55" y="31" width="24" height="6" rx="3" fill="#a06a3c"/>
+    <rect x="42" y="46" width="36" height="4" rx="2" fill="#43362a" opacity="0.35"/>
+  </svg>
+</template>
+<script src="./support.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;450;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #ececea; font-family: 'Inter', system-ui, sans-serif; -webkit-font-smoothing: antialiased; color: #1c1d1f; }
+  input, textarea, button { font-family: inherit; }
+  input:focus, textarea:focus { outline: none; }
+  textarea { resize: none; }
+  ::placeholder { color: #a7a8ac; }
+  @keyframes rowIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  .print-only { display: none; }
+  @media print {
+    .no-print { display: none !important; }
+    .print-only { display: block !important; }
+    #agenda-root { background: #ffffff !important; padding: 24px !important; }
+  }
+</style>
+</helmet>
+<div id="agenda-root" style="min-height:100vh;display:flex;justify-content:center;padding:clamp(16px,4vw,52px) clamp(12px,4vw,32px);background:{{ pageBg }};">
+  <div style="width:100%;max-width:760px;">
+    <sc-if value="{{ showAuthLoading }}" hint-placeholder-val="{{ false }}">
+      <div style="min-height:60vh;display:flex;align-items:center;justify-content:center;color:#86888c;font-size:14px;">Carregando…</div>
+    </sc-if>
+    <sc-if value="{{ showLogin }}" hint-placeholder-val="{{ false }}">
+      <div style="min-height:60vh;display:flex;align-items:center;justify-content:center;">
+        <div style="width:100%;max-width:340px;background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;padding:28px 26px;box-shadow:0 16px 40px -20px rgba(0,0,0,.25);">
+          <div style="font-size:19px;font-weight:600;color:#1c1d1f;margin-bottom:4px;">Agenda Agnaldo</div>
+          <div style="font-size:13px;color:#86888c;margin-bottom:20px;">Entre para sincronizar suas tarefas entre seus dispositivos.</div>
+          <div onClick="{{ signInGoogle }}" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-radius:10px;border:1px solid #e0e0de;font-size:13.5px;font-weight:500;color:#1c1d1f;cursor:pointer;margin-bottom:14px;">Continuar com Google</div>
+          <div style="display:flex;align-items:center;gap:10px;margin:14px 0;color:#b3b4b7;font-size:11.5px;">
+            <div style="flex:1;height:1px;background:#e4e4e2;"></div>ou<div style="flex:1;height:1px;background:#e4e4e2;"></div>
+          </div>
+          <input value="{{ authEmail }}" onChange="{{ onAuthEmailInput }}" placeholder="E-mail" type="email" style="width:100%;padding:10px 12px;border-radius:9px;border:1px solid #e0e0de;font-size:13.5px;margin-bottom:8px;"/>
+          <input value="{{ authPassword }}" onChange="{{ onAuthPasswordInput }}" onKeyDown="{{ onAuthPasswordKey }}" placeholder="Senha" type="password" style="width:100%;padding:10px 12px;border-radius:9px;border:1px solid #e0e0de;font-size:13.5px;margin-bottom:10px;"/>
+          <sc-if value="{{ hasAuthError }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12px;color:#c0392b;margin-bottom:10px;">{{ authError }}</div>
+          </sc-if>
+          <div style="display:flex;gap:8px;">
+            <div onClick="{{ signInEmail }}" style="flex:1;text-align:center;padding:10px 12px;border-radius:9px;background:{{ ink }};color:#fff;font-size:13.5px;font-weight:500;cursor:pointer;">Entrar</div>
+            <div onClick="{{ signUpEmail }}" style="flex:1;text-align:center;padding:10px 12px;border-radius:9px;border:1px solid #e0e0de;font-size:13.5px;font-weight:500;cursor:pointer;color:#5a5c60;">Criar conta</div>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showApp }}" hint-placeholder-val="{{ true }}">
+    <div class="print-only" style="font-size:12px;color:#86888c;margin-bottom:10px;">Agenda Agnaldo · {{ printLabel }} · gerado em {{ printDate }}</div>
+
+    <!-- HEADER -->
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:34px;height:34px;border-radius:9px;background:{{ ink }};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;letter-spacing:.02em;">AP</div>
+          <div style="font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#9a9b9f;">Agenda</div>
+        </div>
+        <div style="font-family:{{ titleFont }};font-weight:{{ titleWeight }};font-size:clamp(26px,5vw,34px);color:#1c1d1f;margin-top:14px;line-height:1.05;">{{ greeting }}</div>
+        <div style="font-size:14px;color:#86888c;margin-top:4px;">{{ dateLabel }}</div>
+      </div>
+
+      <!-- progress -->
+      <div style="flex:none;text-align:right;min-width:120px;">
+        <div style="font-size:13px;color:#86888c;">{{ progressLabel }}</div>
+        <div style="width:120px;height:6px;border-radius:3px;background:#dcdcda;margin-top:8px;margin-left:auto;overflow:hidden;">
+          <div style="{{ progressBarStyle }}"></div>
+        </div>
+        <div style="font-size:12px;color:#a7a8ac;margin-top:7px;">{{ percentLabel }}</div>
+      </div>
+    </div>
+
+    <!-- DAY SWITCHER -->
+    <div class="no-print" style="display:inline-flex;gap:3px;margin-top:24px;padding:3px;background:#e0e0de;border-radius:12px;">
+      <sc-for list="{{ days }}" as="d" hint-placeholder-count="2">
+        <div onClick="{{ d.select }}" style="{{ d.style }}">
+          <span>{{ d.name }}</span>
+          <sc-if value="{{ d.hasBadge }}" hint-placeholder-val="{{ false }}">
+            <span style="{{ d.badgeStyle }}">{{ d.badge }}</span>
+          </sc-if>
+        </div>
+      </sc-for>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="no-print" style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:14px;padding:2px 8px 2px 14px;margin-top:16px;display:flex;align-items:center;gap:9px;">
+      <span style="font-size:14px;color:#a7a8ac;">⌕</span>
+      <input ref="{{ searchInputRef }}" value="{{ searchQuery }}" onInput="{{ onSearchInput }}" placeholder="Buscar tarefas por título ou nota…" style="flex:1;min-width:0;border:none;background:transparent;font-size:14px;color:#1c1d1f;padding:10px 0;" />
+      <sc-if value="{{ isSearching }}" hint-placeholder-val="{{ false }}">
+        <div onClick="{{ clearSearch }}" style="width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#a7a8ac;font-size:14px;cursor:pointer;">×</div>
+      </sc-if>
+    </div>
+
+    <!-- SEARCH RESULTS -->
+    <sc-if value="{{ isSearching }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:16px;background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03);">
+        <sc-if value="{{ hasSearchResults }}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{ searchResults }}" as="t" hint-placeholder-count="3">
+            <div style="{{ t.rowStyle }}">
+              <div style="{{ rowInnerStyle }}">
+                <div onClick="{{ t.toggle }}" style="{{ t.checkStyle }}">{{ t.checkMark }}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+                    <sc-if value="{{ t.hasPriority }}" hint-placeholder-val="{{ false }}">
+                      <div style="{{ t.priorityDotStyle }}"></div>
+                    </sc-if>
+                    <div style="flex:none;font-size:11.5px;font-weight:600;color:#9a9b9f;">{{ t.dateBadge }}</div>
+                    <sc-if value="{{ t.hasTime }}" hint-placeholder-val="{{ false }}">
+                      <div style="flex:none;font-size:12.5px;font-weight:600;color:#6a6c70;font-variant-numeric:tabular-nums;">{{ t.time }}</div>
+                    </sc-if>
+                    <div style="{{ t.titleStyle }}">{{ t.title }}</div>
+                    <div style="{{ t.tagStyle }}">{{ t.cat }}</div>
+                  </div>
+                  <sc-if value="{{ t.hasNote }}" hint-placeholder-val="{{ false }}">
+                    <div style="font-size:13px;color:#86888c;margin-top:5px;line-height:1.5;white-space:pre-wrap;">{{ t.note }}</div>
+                  </sc-if>
+                </div>
+                <div onClick="{{ t.remove }}" title="Remover" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:15px;cursor:pointer;">×</div>
+              </div>
+            </div>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ noSearchResults }}" hint-placeholder-val="{{ false }}">
+          <div style="text-align:center;padding:40px 24px;color:#a7a8ac;">
+            <div style="font-family:'Newsreader',serif;font-size:17px;color:#86888c;">Nada encontrado</div>
+            <div style="font-size:13px;margin-top:6px;">Tente outro termo de busca.</div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ isNotSearching }}" hint-placeholder-val="{{ true }}">
+    <!-- COMPOSE -->
+    <sc-if value="{{ showCompose }}" hint-placeholder-val="{{ true }}">
+    <div class="no-print" style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;padding:8px 8px 8px 16px;margin-top:16px;display:flex;align-items:center;gap:10px;box-shadow:0 1px 2px rgba(0,0,0,.03);">
+      <div style="{{ composeDotStyle }}"></div>
+      <input ref="{{ composeInputRef }}" value="{{ draftTitle }}" onInput="{{ onDraftInput }}" onKeyDown="{{ onDraftKey }}" placeholder="{{ composePlaceholder }}" style="flex:1;min-width:0;border:none;background:transparent;font-size:15px;color:#1c1d1f;padding:9px 0;" />
+      <div style="display:flex;gap:5px;">
+        <sc-for list="{{ composeCats }}" as="c" hint-placeholder-count="3">
+          <div onClick="{{ c.select }}" title="{{ c.name }}" style="{{ c.style }}">{{ c.name }}</div>
+        </sc-for>
+        <div onClick="{{ openCatForm }}" title="Nova categoria" style="width:26px;height:26px;border-radius:7px;background:#eeeeec;color:#9a9b9f;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;">+</div>
+      </div>
+      <div onClick="{{ cycleRepeat }}" title="{{ repeatTitle }}" style="{{ repeatBtnStyle }}">↻</div>
+      <div onClick="{{ cyclePriority }}" title="{{ priorityTitle }}" style="{{ priorityBtnStyle }}">⚑</div>
+      <input type="date" value="{{ draftDateValue }}" onInput="{{ onDraftDateInput }}" style="flex:none;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:7px 8px;font-size:12.5px;color:#1c1d1f;" />
+      <input type="time" value="{{ draftTimeValue }}" onInput="{{ onDraftTimeInput }}" style="flex:none;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:7px 8px;font-size:12.5px;color:#1c1d1f;" />
+      <div onClick="{{ addTask }}" style="{{ addBtnStyle }}">Adicionar</div>
+    </div>
+
+    <sc-if value="{{ showCatForm }}" hint-placeholder-val="{{ false }}">
+      <div style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:14px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <input value="{{ newCatName }}" onInput="{{ onNewCatNameInput }}" onKeyDown="{{ onNewCatNameKey }}" placeholder="Nome da categoria…" style="flex:1;min-width:140px;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 11px;font-size:13.5px;color:#1c1d1f;" />
+        <div style="display:flex;gap:6px;">
+          <sc-for list="{{ catPalette }}" as="p" hint-placeholder-count="9">
+            <div onClick="{{ p.select }}" style="{{ p.style }}"></div>
+          </sc-for>
+        </div>
+        <div onClick="{{ addCategory }}" style="{{ addCatBtnStyle }}">Criar</div>
+        <div onClick="{{ closeCatForm }}" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#a7a8ac;font-size:15px;cursor:pointer;">×</div>
+      </div>
+    </sc-if>
+    </sc-if>
+
+    <!-- FILTERS -->
+    <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:22px;">
+      <sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+        <div onClick="{{ f.select }}" style="{{ f.style }}">
+          <span>{{ f.name }}</span>
+          <span style="{{ f.countStyle }}">{{ f.count }}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <!-- CARRIED-OVER BANNER -->
+    <sc-if value="{{ showCarryBanner }}" hint-placeholder-val="{{ false }}">
+      <div class="no-print" style="display:flex;align-items:center;gap:9px;margin-top:16px;padding:11px 15px;background:#fbf2e6;border:1px solid #f0dcc0;border-radius:12px;font-size:13px;color:#8a5a26;">
+        <span style="font-size:14px;">↻</span>
+        <span>{{ carryLabel }}</span>
+      </div>
+    </sc-if>
+
+    <!-- NOTIFICATIONS BLOCKED BANNER -->
+    <sc-if value="{{ showPermissionBanner }}" hint-placeholder-val="{{ false }}">
+      <div class="no-print" style="display:flex;align-items:center;gap:9px;margin-top:16px;padding:11px 15px;background:#fbe9e6;border:1px solid #f0c8c0;border-radius:12px;font-size:13px;color:#8a3826;">
+        <span style="font-size:14px;">🔕</span>
+        <span>Notificações bloqueadas pelo navegador. Habilite nas permissões do site para receber lembretes.</span>
+      </div>
+    </sc-if>
+
+    <div class="no-print" style="display:flex;align-items:center;gap:10px;margin-top:12px;">
+      <div onClick="{{ testNotification }}" style="font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #e0e0de;">🔔 Testar notificação agora</div>
+    </div>
+
+    <!-- IMPORT FEEDBACK -->
+    <sc-if value="{{ showImportMsg }}" hint-placeholder-val="{{ false }}">
+      <div class="no-print" style="display:flex;align-items:center;gap:9px;margin-top:16px;padding:11px 15px;background:{{ importMsgBg }};border:1px solid {{ importMsgBorder }};border-radius:12px;font-size:13px;color:{{ importMsgColor }};">
+        <span>{{ importMsg }}</span>
+      </div>
+    </sc-if>
+
+    <!-- LIST: single-day (Hoje/Amanhã) -->
+    <sc-if value="{{ showFlatList }}" hint-placeholder-val="{{ true }}">
+    <div style="margin-top:16px;background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03);">
+      <sc-if value="{{ hasTasks }}" hint-placeholder-val="{{ true }}">
+        <sc-for list="{{ tasks }}" as="t" hint-placeholder-count="4">
+          <div style="{{ t.rowStyle }}">
+            <div style="{{ rowInnerStyle }}">
+              <div onClick="{{ t.toggle }}" style="{{ t.checkStyle }}">{{ t.checkMark }}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+                  <sc-if value="{{ t.hasPriority }}" hint-placeholder-val="{{ false }}">
+                    <div style="{{ t.priorityDotStyle }}"></div>
+                  </sc-if>
+                  <sc-if value="{{ t.hasTime }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:none;font-size:12.5px;font-weight:600;color:#6a6c70;font-variant-numeric:tabular-nums;">{{ t.time }}</div>
+                  </sc-if>
+                  <div style="{{ t.titleStyle }}">{{ t.title }}</div>
+                  <div style="{{ t.tagStyle }}">{{ t.cat }}</div>
+                  <sc-if value="{{ t.hasSubtasks }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:none;font-size:11px;color:#9a9b9f;display:flex;align-items:center;gap:2px;">☑ {{ t.subtaskProgress }}</div>
+                  </sc-if>
+                  <sc-if value="{{ t.hasAttachments }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:none;font-size:11px;color:#9a9b9f;display:flex;align-items:center;gap:2px;">📎 {{ t.attachCount }}</div>
+                  </sc-if>
+                  <sc-if value="{{ t.carried }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:none;padding:2px 8px;border-radius:7px;font-size:11px;font-weight:600;background:#f4e3cc;color:#a06a2c;">↻ {{ t.carriedLabel }}</div>
+                  </sc-if>
+                  <sc-if value="{{ t.recurring }}" hint-placeholder-val="{{ false }}">
+                    <div style="flex:none;padding:2px 8px;border-radius:7px;font-size:11px;font-weight:600;background:#e4e4e2;color:#6a6c70;">↻ {{ t.repeatLabel }}</div>
+                  </sc-if>
+                </div>
+                <sc-if value="{{ t.hasNote }}" hint-placeholder-val="{{ false }}">
+                  <div style="font-size:13px;color:#86888c;margin-top:5px;line-height:1.5;white-space:pre-wrap;">{{ t.note }}</div>
+                </sc-if>
+              </div>
+              <div style="display:flex;align-items:center;gap:4px;flex:none;">
+                <sc-if value="{{ t.hasTime }}" hint-placeholder-val="{{ false }}">
+                  <div onClick="{{ t.toggleRemind }}" title="{{ t.remindTitle }}" class="no-print" style="{{ t.remindBtnStyle }}">{{ t.remindIcon }}</div>
+                </sc-if>
+                <sc-if value="{{ t.canPostpone }}" hint-placeholder-val="{{ false }}">
+                  <div onClick="{{ t.postpone }}" title="Adiar para amanhã" class="no-print" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#9a9b9f;font-size:14px;cursor:pointer;">→</div>
+                </sc-if>
+                <div onClick="{{ t.toggleNote }}" title="Horário e nota" class="no-print" style="{{ t.noteBtnStyle }}">✎</div>
+                <div onClick="{{ t.remove }}" title="{{ t.removeTitle }}" class="no-print" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:15px;cursor:pointer;">×</div>
+              </div>
+            </div>
+            <sc-if value="{{ t.editing }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:0 18px 16px 49px;animation:rowIn .2s ease both;display:flex;flex-direction:column;gap:8px;">
+                <input value="{{ t.title }}" onInput="{{ t.onTitleInput }}" placeholder="Título da tarefa" style="width:100%;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:9px 11px;font-size:14px;font-weight:500;color:#1c1d1f;" />
+                <div style="display:flex;gap:8px;">
+                  <input type="date" value="{{ t.dateEditValue }}" onInput="{{ t.onDateEditInput }}" style="border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 10px;font-size:13px;color:#1c1d1f;" />
+                  <input type="time" value="{{ t.time }}" onInput="{{ t.onTimeInput }}" style="width:120px;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 10px;font-size:13px;color:#1c1d1f;" />
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <div onClick="{{ t.cycleCatOnTask }}" style="{{ t.catEditBtnStyle }}">{{ t.cat }}</div>
+                        <div onClick="{{ t.cycleRepeatOnTask }}" style="{{ t.repeatEditBtnStyle }}">↻ {{ t.repeatEditLabel }}</div>
+                      </div>
+                <textarea value="{{ t.note }}" onInput="{{ t.onNoteInput }}" placeholder="Nota rápida…" rows="2" style="width:100%;border:1px solid #e4e4e2;background:#fafafa;border-radius:11px;padding:10px 12px;font-size:13.5px;color:#1c1d1f;line-height:1.5;"></textarea>
+
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <sc-for list="{{ t.subtasks }}" as="sub" hint-placeholder-count="2">
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div onClick="{{ sub.toggle }}" style="{{ sub.checkStyle }}">{{ sub.checkMark }}</div>
+                      <div style="{{ sub.textStyle }}">{{ sub.text }}</div>
+                      <div onClick="{{ sub.remove }}" style="width:22px;height:22px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:13px;cursor:pointer;">×</div>
+                    </div>
+                  </sc-for>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div style="width:18px;height:18px;flex:none;border-radius:6px;border:1.5px dashed #d4d4d2;"></div>
+                    <input value="{{ t.subtaskDraft }}" onInput="{{ t.onSubtaskInput }}" onKeyDown="{{ t.onSubtaskKey }}" placeholder="Adicionar subtarefa e apertar Enter…" style="flex:1;min-width:0;border:none;background:transparent;font-size:13px;color:#1c1d1f;padding:4px 0;" />
+                    <div onClick="{{ t.onSubtaskAddClick }}" style="{{ t.subtaskAddBtnStyle }}">Adicionar</div>
+                  </div>
+                </div>
+
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <label style="display:flex;align-items:center;gap:6px;padding:7px 12px;background:#eeeeec;border-radius:9px;font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;">
+                    📎 Anexar arquivo
+                    <input type="file" onChange="{{ t.onFileInput }}" style="display:none;" />
+                  </label>
+                  <sc-for list="{{ t.attachments }}" as="a" hint-placeholder-count="2">
+                    <div style="display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fafafa;border:1px solid #e4e4e2;border-radius:9px;font-size:12px;">
+                      <a href="{{ a.dataUrl }}" download="{{ a.name }}" style="color:#1c1d1f;text-decoration:none;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ a.name }}</a>
+                      <span onClick="{{ a.remove }}" style="cursor:pointer;color:#a7a8ac;font-size:14px;">×</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </sc-if>
+
+      <sc-if value="{{ isEmpty }}" hint-placeholder-val="{{ false }}">
+        <div style="text-align:center;padding:56px 24px;color:#a7a8ac;">
+          <div style="font-family:'Newsreader',serif;font-size:19px;color:#86888c;">{{ emptyTitle }}</div>
+          <div style="font-size:13.5px;margin-top:6px;">{{ emptyHint }}</div>
+        </div>
+      </sc-if>
+    </div>
+    </sc-if>
+
+    <!-- LIST: week groups -->
+    <sc-if value="{{ isSemana }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px;">
+        <sc-for list="{{ weekGroups }}" as="g" hint-placeholder-count="7">
+          <div style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03);">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:{{ groupHeaderBg }};">
+              <div style="display:flex;align-items:center;gap:9px;">
+                <div style="font-size:13.5px;font-weight:600;color:#1c1d1f;">{{ g.label }}</div>
+                <div style="font-size:12px;color:#9a9b9f;">{{ g.dateLabel }}</div>
+              </div>
+              <div style="font-size:11.5px;color:#9a9b9f;">{{ g.countLabel }}</div>
+            </div>
+            <sc-if value="{{ g.hasTasks }}" hint-placeholder-val="{{ false }}">
+              <sc-for list="{{ g.tasks }}" as="t" hint-placeholder-count="2">
+                <div style="{{ t.rowStyle }}">
+                  <div style="{{ rowInnerStyle }}">
+                    <div onClick="{{ t.toggle }}" style="{{ t.checkStyle }}">{{ t.checkMark }}</div>
+                    <div style="flex:1;min-width:0;">
+                      <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+                        <sc-if value="{{ t.hasPriority }}" hint-placeholder-val="{{ false }}">
+                          <div style="{{ t.priorityDotStyle }}"></div>
+                        </sc-if>
+                        <sc-if value="{{ t.hasTime }}" hint-placeholder-val="{{ false }}">
+                          <div style="flex:none;font-size:11.5px;font-weight:600;color:#6a6c70;font-variant-numeric:tabular-nums;">{{ t.time }}</div>
+                        </sc-if>
+                        <div style="{{ t.titleStyle }}">{{ t.title }}</div>
+                        <div style="{{ t.tagStyle }}">{{ t.cat }}</div>
+                        <sc-if value="{{ t.hasSubtasks }}" hint-placeholder-val="{{ false }}">
+                          <div style="flex:none;font-size:11px;color:#9a9b9f;display:flex;align-items:center;gap:2px;">☑ {{ t.subtaskProgress }}</div>
+                        </sc-if>
+                        <sc-if value="{{ t.hasAttachments }}" hint-placeholder-val="{{ false }}">
+                          <div style="flex:none;font-size:11px;color:#9a9b9f;display:flex;align-items:center;gap:2px;">📎 {{ t.attachCount }}</div>
+                        </sc-if>
+                      </div>
+                      <sc-if value="{{ t.hasNote }}" hint-placeholder-val="{{ false }}">
+                        <div style="font-size:13px;color:#86888c;margin-top:5px;line-height:1.5;white-space:pre-wrap;">{{ t.note }}</div>
+                      </sc-if>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:4px;flex:none;">
+                      <div onClick="{{ t.toggleNote }}" title="Editar" class="no-print" style="{{ t.noteBtnStyle }}">✎</div>
+                      <div onClick="{{ t.remove }}" title="{{ t.removeTitle }}" class="no-print" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:15px;cursor:pointer;">×</div>
+                    </div>
+                  </div>
+                  <sc-if value="{{ t.editing }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:0 18px 16px 49px;animation:rowIn .2s ease both;display:flex;flex-direction:column;gap:8px;">
+                      <input value="{{ t.title }}" onInput="{{ t.onTitleInput }}" placeholder="Título da tarefa" style="width:100%;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:9px 11px;font-size:14px;font-weight:500;color:#1c1d1f;" />
+                      <div style="display:flex;gap:8px;">
+                  <input type="date" value="{{ t.dateEditValue }}" onInput="{{ t.onDateEditInput }}" style="border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 10px;font-size:13px;color:#1c1d1f;" />
+                  <input type="time" value="{{ t.time }}" onInput="{{ t.onTimeInput }}" style="width:120px;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 10px;font-size:13px;color:#1c1d1f;" />
+                </div>
+                      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <div onClick="{{ t.cycleCatOnTask }}" style="{{ t.catEditBtnStyle }}">{{ t.cat }}</div>
+                        <div onClick="{{ t.cycleRepeatOnTask }}" style="{{ t.repeatEditBtnStyle }}">↻ {{ t.repeatEditLabel }}</div>
+                      </div>
+                      <textarea value="{{ t.note }}" onInput="{{ t.onNoteInput }}" placeholder="Nota rápida…" rows="2" style="width:100%;border:1px solid #e4e4e2;background:#fafafa;border-radius:11px;padding:10px 12px;font-size:13.5px;color:#1c1d1f;line-height:1.5;"></textarea>
+                      <div style="display:flex;flex-direction:column;gap:6px;">
+                        <sc-for list="{{ t.subtasks }}" as="sub" hint-placeholder-count="2">
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <div onClick="{{ sub.toggle }}" style="{{ sub.checkStyle }}">{{ sub.checkMark }}</div>
+                            <div style="{{ sub.textStyle }}">{{ sub.text }}</div>
+                            <div onClick="{{ sub.remove }}" style="width:22px;height:22px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:13px;cursor:pointer;">×</div>
+                          </div>
+                        </sc-for>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                          <div style="width:18px;height:18px;flex:none;border-radius:6px;border:1.5px dashed #d4d4d2;"></div>
+                          <input value="{{ t.subtaskDraft }}" onInput="{{ t.onSubtaskInput }}" onKeyDown="{{ t.onSubtaskKey }}" placeholder="Adicionar subtarefa e apertar Enter…" style="flex:1;min-width:0;border:none;background:transparent;font-size:13px;color:#1c1d1f;padding:4px 0;" />
+                          <div onClick="{{ t.onSubtaskAddClick }}" style="{{ t.subtaskAddBtnStyle }}">Adicionar</div>
+                        </div>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <label style="display:flex;align-items:center;gap:6px;padding:7px 12px;background:#eeeeec;border-radius:9px;font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;">
+                          📎 Anexar arquivo
+                          <input type="file" onChange="{{ t.onFileInput }}" style="display:none;" />
+                        </label>
+                        <sc-for list="{{ t.attachments }}" as="a" hint-placeholder-count="2">
+                          <div style="display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fafafa;border:1px solid #e4e4e2;border-radius:9px;font-size:12px;">
+                            <a href="{{ a.dataUrl }}" download="{{ a.name }}" style="color:#1c1d1f;text-decoration:none;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ a.name }}</a>
+                            <span onClick="{{ a.remove }}" style="cursor:pointer;color:#a7a8ac;font-size:14px;">×</span>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </sc-if>
+            <sc-if value="{{ g.isEmpty }}" hint-placeholder-val="{{ true }}">
+              <div style="padding:14px 18px;font-size:12.5px;color:#c5c6c8;">Sem tarefas.</div>
+            </sc-if>
+            <div style="padding:10px 14px;border-top:1px solid #f0f0ee;display:flex;align-items:center;gap:8px;flex-wrap:wrap;" class="no-print">
+              <div style="width:8px;height:8px;border-radius:50%;background:{{ ink }};flex:none;opacity:.5;"></div>
+              <input value="{{ g.quickAddValue }}" onInput="{{ g.onQuickAddInput }}" onKeyDown="{{ g.onQuickAddKey }}" placeholder="Adicionar para este dia…" style="flex:1;min-width:120px;border:none;background:transparent;font-size:13.5px;color:#1c1d1f;padding:4px 0;" />
+              <div onClick="{{ g.cycleQuickAddCat }}" style="flex:none;font-size:11px;font-weight:500;color:#5a5c60;background:#eeeeec;padding:6px 10px;border-radius:8px;cursor:pointer;">{{ g.quickAddCat }}</div>
+              <input type="time" value="{{ g.quickAddTime }}" onInput="{{ g.onQuickAddTimeInput }}" style="flex:none;border:1px solid #e4e4e2;background:#fafafa;border-radius:8px;padding:5px 6px;font-size:11.5px;color:#1c1d1f;width:88px;" />
+              <div onClick="{{ g.cycleQuickAddRepeat }}" style="{{ g.quickAddRepeatBtnStyle }}">{{ g.quickAddRepeat }}</div>
+              <div onClick="{{ g.quickAdd }}" style="{{ g.quickAddBtnStyle }}">Adicionar</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- LIST: month calendar -->
+    <sc-if value="{{ isMes }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;justify-content:flex-end;margin-top:16px;" class="no-print">
+        <div style="display:flex;background:#eeeeec;border-radius:9px;padding:2px;gap:2px;">
+          <div onClick="{{ setMonthGrid }}" style="{{ monthGridBtnStyle }}">Calendário</div>
+          <div onClick="{{ setMonthList }}" style="{{ monthListBtnStyle }}">Lista</div>
+        </div>
+      </div>
+      <sc-if value="{{ monthListMode }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+          <sc-for list="{{ monthDaysList }}" as="g" hint-placeholder-count="10">
+            <div style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03);">
+              <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 18px;background:{{ g.headerBg }};">
+                <div style="display:flex;align-items:center;gap:9px;">
+                  <div style="font-size:13.5px;font-weight:600;color:{{ g.headerColor }};">{{ g.label }}</div>
+                  <div style="font-size:12px;color:#9a9b9f;">{{ g.dow }}</div>
+                </div>
+                <div style="font-size:11.5px;color:#9a9b9f;">{{ g.countLabel }}</div>
+              </div>
+              <sc-if value="{{ g.hasTasks }}" hint-placeholder-val="{{ false }}">
+                <sc-for list="{{ g.tasks }}" as="t" hint-placeholder-count="2">
+                  <div style="{{ t.rowStyle }}">
+                    <div style="{{ rowInnerStyle }}">
+                      <div onClick="{{ t.toggle }}" style="{{ t.checkStyle }}">{{ t.checkMark }}</div>
+                      <div style="flex:1;min-width:0;">
+                        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+                          <sc-if value="{{ t.hasPriority }}" hint-placeholder-val="{{ false }}">
+                            <div style="{{ t.priorityDotStyle }}"></div>
+                          </sc-if>
+                          <sc-if value="{{ t.hasTime }}" hint-placeholder-val="{{ false }}">
+                            <div style="flex:none;font-size:11.5px;font-weight:600;color:#6a6c70;font-variant-numeric:tabular-nums;">{{ t.time }}</div>
+                          </sc-if>
+                          <div style="{{ t.titleStyle }}">{{ t.title }}</div>
+                          <div style="{{ t.tagStyle }}">{{ t.cat }}</div>
+                          <sc-if value="{{ t.hasSubtasks }}" hint-placeholder-val="{{ false }}">
+                            <div style="flex:none;font-size:11px;color:#9a9b9f;display:flex;align-items:center;gap:2px;">☑ {{ t.subtaskProgress }}</div>
+                          </sc-if>
+                          <sc-if value="{{ t.hasAttachments }}" hint-placeholder-val="{{ false }}">
+                            <div style="flex:none;font-size:11px;color:#9a9b9f;display:flex;align-items:center;gap:2px;">📎 {{ t.attachCount }}</div>
+                          </sc-if>
+                        </div>
+                        <sc-if value="{{ t.hasNote }}" hint-placeholder-val="{{ false }}">
+                          <div style="font-size:13px;color:#86888c;margin-top:5px;line-height:1.5;white-space:pre-wrap;">{{ t.note }}</div>
+                        </sc-if>
+                      </div>
+                      <div style="display:flex;align-items:center;gap:4px;flex:none;">
+                        <div onClick="{{ t.toggleNote }}" title="Editar" class="no-print" style="{{ t.noteBtnStyle }}">✎</div>
+                        <div onClick="{{ t.remove }}" title="{{ t.removeTitle }}" class="no-print" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:15px;cursor:pointer;">×</div>
+                      </div>
+                    </div>
+                    <sc-if value="{{ t.editing }}" hint-placeholder-val="{{ false }}">
+                      <div style="padding:0 18px 16px 49px;animation:rowIn .2s ease both;display:flex;flex-direction:column;gap:8px;">
+                        <input value="{{ t.title }}" onInput="{{ t.onTitleInput }}" placeholder="Título da tarefa" style="width:100%;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:9px 11px;font-size:14px;font-weight:500;color:#1c1d1f;" />
+                        <div style="display:flex;gap:8px;">
+                  <input type="date" value="{{ t.dateEditValue }}" onInput="{{ t.onDateEditInput }}" style="border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 10px;font-size:13px;color:#1c1d1f;" />
+                  <input type="time" value="{{ t.time }}" onInput="{{ t.onTimeInput }}" style="width:120px;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 10px;font-size:13px;color:#1c1d1f;" />
+                </div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <div onClick="{{ t.cycleCatOnTask }}" style="{{ t.catEditBtnStyle }}">{{ t.cat }}</div>
+                        <div onClick="{{ t.cycleRepeatOnTask }}" style="{{ t.repeatEditBtnStyle }}">↻ {{ t.repeatEditLabel }}</div>
+                      </div>
+                        <textarea value="{{ t.note }}" onInput="{{ t.onNoteInput }}" placeholder="Nota rápida…" rows="2" style="width:100%;border:1px solid #e4e4e2;background:#fafafa;border-radius:11px;padding:10px 12px;font-size:13.5px;color:#1c1d1f;line-height:1.5;"></textarea>
+                        <div style="display:flex;flex-direction:column;gap:6px;">
+                          <sc-for list="{{ t.subtasks }}" as="sub" hint-placeholder-count="2">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                              <div onClick="{{ sub.toggle }}" style="{{ sub.checkStyle }}">{{ sub.checkMark }}</div>
+                              <div style="{{ sub.textStyle }}">{{ sub.text }}</div>
+                              <div onClick="{{ sub.remove }}" style="width:22px;height:22px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:13px;cursor:pointer;">×</div>
+                            </div>
+                          </sc-for>
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <div style="width:18px;height:18px;flex:none;border-radius:6px;border:1.5px dashed #d4d4d2;"></div>
+                            <input value="{{ t.subtaskDraft }}" onInput="{{ t.onSubtaskInput }}" onKeyDown="{{ t.onSubtaskKey }}" placeholder="Adicionar subtarefa e apertar Enter…" style="flex:1;min-width:0;border:none;background:transparent;font-size:13px;color:#1c1d1f;padding:4px 0;" />
+                            <div onClick="{{ t.onSubtaskAddClick }}" style="{{ t.subtaskAddBtnStyle }}">Adicionar</div>
+                          </div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                          <label style="display:flex;align-items:center;gap:6px;padding:7px 12px;background:#eeeeec;border-radius:9px;font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;">
+                            📎 Anexar arquivo
+                            <input type="file" onChange="{{ t.onFileInput }}" style="display:none;" />
+                          </label>
+                          <sc-for list="{{ t.attachments }}" as="a" hint-placeholder-count="2">
+                            <div style="display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fafafa;border:1px solid #e4e4e2;border-radius:9px;font-size:12px;">
+                              <a href="{{ a.dataUrl }}" download="{{ a.name }}" style="color:#1c1d1f;text-decoration:none;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ a.name }}</a>
+                              <span onClick="{{ a.remove }}" style="cursor:pointer;color:#a7a8ac;font-size:14px;">×</span>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-if>
+                  </div>
+                </sc-for>
+              </sc-if>
+              <sc-if value="{{ g.isEmpty }}" hint-placeholder-val="{{ true }}">
+                <div style="padding:14px 18px;font-size:12.5px;color:#c5c6c8;">Sem tarefas.</div>
+              </sc-if>
+              <div style="padding:10px 14px;border-top:1px solid #f0f0ee;display:flex;align-items:center;gap:8px;flex-wrap:wrap;" class="no-print">
+                <div style="width:8px;height:8px;border-radius:50%;background:{{ ink }};flex:none;opacity:.5;"></div>
+                <input value="{{ g.quickAddValue }}" onInput="{{ g.onQuickAddInput }}" onKeyDown="{{ g.onQuickAddKey }}" placeholder="Adicionar para este dia…" style="flex:1;min-width:120px;border:none;background:transparent;font-size:13.5px;color:#1c1d1f;padding:4px 0;" />
+                <div onClick="{{ g.cycleQuickAddCat }}" style="flex:none;font-size:11px;font-weight:500;color:#5a5c60;background:#eeeeec;padding:6px 10px;border-radius:8px;cursor:pointer;">{{ g.quickAddCat }}</div>
+                <input type="time" value="{{ g.quickAddTime }}" onInput="{{ g.onQuickAddTimeInput }}" style="flex:none;border:1px solid #e4e4e2;background:#fafafa;border-radius:8px;padding:5px 6px;font-size:11.5px;color:#1c1d1f;width:88px;" />
+                <div onClick="{{ g.cycleQuickAddRepeat }}" style="{{ g.quickAddRepeatBtnStyle }}">{{ g.quickAddRepeat }}</div>
+                <div onClick="{{ g.quickAdd }}" style="{{ g.quickAddBtnStyle }}">Adicionar</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ monthGridMode }}" hint-placeholder-val="{{ true }}">
+      <div style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 1px 2px rgba(0,0,0,.03);" class="no-print">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div onClick="{{ prevMonth }}" style="width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6a6c70;font-size:15px;">‹</div>
+          <div style="font-family:'Newsreader',serif;font-weight:600;font-size:17px;color:#1c1d1f;">{{ monthLabel }}</div>
+          <div onClick="{{ nextMonth }}" style="width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6a6c70;font-size:15px;">›</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">
+          <sc-for list="{{ monthDow }}" as="dw" hint-placeholder-count="7">
+            <div style="text-align:center;font-size:10.5px;font-weight:600;color:#9a9b9f;padding:4px 0;">{{ dw }}</div>
+          </sc-for>
+          <sc-for list="{{ monthCells }}" as="cell" hint-placeholder-count="35">
+            <div onClick="{{ cell.select }}" style="{{ cell.style }}">
+              <div style="{{ cell.numStyle }}">{{ cell.num }}</div>
+              <sc-if value="{{ cell.hasDot }}" hint-placeholder-val="{{ false }}">
+                <div style="{{ cell.dotStyle }}"></div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03);">
+        <div style="padding:13px 18px;background:{{ groupHeaderBg }};font-size:13.5px;font-weight:600;color:#1c1d1f;">{{ selectedDayLabel }}</div>
+        <sc-if value="{{ selectedHasTasks }}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{ selectedDayTasks }}" as="t" hint-placeholder-count="2">
+            <div style="{{ t.rowStyle }}">
+              <div style="{{ rowInnerStyle }}">
+                <div onClick="{{ t.toggle }}" style="{{ t.checkStyle }}">{{ t.checkMark }}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
+                    <sc-if value="{{ t.hasPriority }}" hint-placeholder-val="{{ false }}">
+                      <div style="{{ t.priorityDotStyle }}"></div>
+                    </sc-if>
+                    <sc-if value="{{ t.hasTime }}" hint-placeholder-val="{{ false }}">
+                      <div style="flex:none;font-size:12.5px;font-weight:600;color:#6a6c70;font-variant-numeric:tabular-nums;">{{ t.time }}</div>
+                    </sc-if>
+                    <div style="{{ t.titleStyle }}">{{ t.title }}</div>
+                    <div style="{{ t.tagStyle }}">{{ t.cat }}</div>
+                    <sc-if value="{{ t.hasSubtasks }}" hint-placeholder-val="{{ false }}">
+                      <div style="flex:none;font-size:11px;color:#9a9b9f;display:flex;align-items:center;gap:2px;">☑ {{ t.subtaskProgress }}</div>
+                    </sc-if>
+                    <sc-if value="{{ t.hasAttachments }}" hint-placeholder-val="{{ false }}">
+                      <div style="flex:none;font-size:11px;color:#9a9b9f;display:flex;align-items:center;gap:2px;">📎 {{ t.attachCount }}</div>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ t.hasNote }}" hint-placeholder-val="{{ false }}">
+                    <div style="font-size:13px;color:#86888c;margin-top:5px;line-height:1.5;white-space:pre-wrap;">{{ t.note }}</div>
+                  </sc-if>
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;flex:none;">
+                  <div onClick="{{ t.toggleNote }}" title="Editar" style="{{ t.noteBtnStyle }}">✎</div>
+                  <div onClick="{{ t.remove }}" title="{{ t.removeTitle }}" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:15px;cursor:pointer;">×</div>
+                </div>
+              </div>
+              <sc-if value="{{ t.editing }}" hint-placeholder-val="{{ false }}">
+                <div style="padding:0 18px 16px 49px;animation:rowIn .2s ease both;display:flex;flex-direction:column;gap:8px;">
+                  <input value="{{ t.title }}" onInput="{{ t.onTitleInput }}" placeholder="Título da tarefa" style="width:100%;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:9px 11px;font-size:14px;font-weight:500;color:#1c1d1f;" />
+                  <div style="display:flex;gap:8px;">
+                  <input type="date" value="{{ t.dateEditValue }}" onInput="{{ t.onDateEditInput }}" style="border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 10px;font-size:13px;color:#1c1d1f;" />
+                  <input type="time" value="{{ t.time }}" onInput="{{ t.onTimeInput }}" style="width:120px;border:1px solid #e4e4e2;background:#fafafa;border-radius:9px;padding:8px 10px;font-size:13px;color:#1c1d1f;" />
+                </div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <div onClick="{{ t.cycleCatOnTask }}" style="{{ t.catEditBtnStyle }}">{{ t.cat }}</div>
+                        <div onClick="{{ t.cycleRepeatOnTask }}" style="{{ t.repeatEditBtnStyle }}">↻ {{ t.repeatEditLabel }}</div>
+                      </div>
+                  <textarea value="{{ t.note }}" onInput="{{ t.onNoteInput }}" placeholder="Nota rápida…" rows="2" style="width:100%;border:1px solid #e4e4e2;background:#fafafa;border-radius:11px;padding:10px 12px;font-size:13.5px;color:#1c1d1f;line-height:1.5;"></textarea>
+                  <div style="display:flex;flex-direction:column;gap:6px;">
+                    <sc-for list="{{ t.subtasks }}" as="sub" hint-placeholder-count="2">
+                      <div style="display:flex;align-items:center;gap:8px;">
+                        <div onClick="{{ sub.toggle }}" style="{{ sub.checkStyle }}">{{ sub.checkMark }}</div>
+                        <div style="{{ sub.textStyle }}">{{ sub.text }}</div>
+                        <div onClick="{{ sub.remove }}" style="width:22px;height:22px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:13px;cursor:pointer;">×</div>
+                      </div>
+                    </sc-for>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                      <div style="width:18px;height:18px;flex:none;border-radius:6px;border:1.5px dashed #d4d4d2;"></div>
+                      <input value="{{ t.subtaskDraft }}" onInput="{{ t.onSubtaskInput }}" onKeyDown="{{ t.onSubtaskKey }}" placeholder="Adicionar subtarefa e apertar Enter…" style="flex:1;min-width:0;border:none;background:transparent;font-size:13px;color:#1c1d1f;padding:4px 0;" />
+                      <div onClick="{{ t.onSubtaskAddClick }}" style="{{ t.subtaskAddBtnStyle }}">Adicionar</div>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <label style="display:flex;align-items:center;gap:6px;padding:7px 12px;background:#eeeeec;border-radius:9px;font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;">
+                      📎 Anexar arquivo
+                      <input type="file" onChange="{{ t.onFileInput }}" style="display:none;" />
+                    </label>
+                    <sc-for list="{{ t.attachments }}" as="a" hint-placeholder-count="2">
+                      <div style="display:flex;align-items:center;gap:6px;padding:6px 10px;background:#fafafa;border:1px solid #e4e4e2;border-radius:9px;font-size:12px;">
+                        <a href="{{ a.dataUrl }}" download="{{ a.name }}" style="color:#1c1d1f;text-decoration:none;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ a.name }}</a>
+                        <span onClick="{{ a.remove }}" style="cursor:pointer;color:#a7a8ac;font-size:14px;">×</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-for>
+        </sc-if>
+        <sc-if value="{{ selectedIsEmpty }}" hint-placeholder-val="{{ true }}">
+          <div style="padding:24px 18px;text-align:center;font-size:13px;color:#a7a8ac;">Nada agendado neste dia.</div>
+        </sc-if>
+        <div style="padding:10px 14px;border-top:1px solid #f0f0ee;display:flex;align-items:center;gap:9px;" class="no-print">
+          <div style="{{ composeDotStyle }}"></div>
+          <input value="{{ draftTitle }}" onInput="{{ onDraftInput }}" onKeyDown="{{ onDraftKey }}" placeholder="Adicionar para este dia…" style="flex:1;min-width:0;border:none;background:transparent;font-size:14px;color:#1c1d1f;padding:6px 0;" />
+          <div onClick="{{ addTask }}" style="{{ addBtnStyle }}">Adicionar</div>
+        </div>
+      </div>
+      </sc-if>
+    </sc-if>
+
+    <!-- LIST: year overview -->
+    <sc-if value="{{ isAno }}" hint-placeholder-val="{{ false }}">
+      <div class="no-print" style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;">
+        <div onClick="{{ prevYear }}" style="width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6a6c70;font-size:15px;background:{{ surface }};border:1px solid #e4e4e2;">‹</div>
+        <div style="font-family:'Newsreader',serif;font-weight:600;font-size:19px;color:#1c1d1f;">{{ yearLabel }}</div>
+        <div onClick="{{ nextYear }}" style="width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6a6c70;font-size:15px;background:{{ surface }};border:1px solid #e4e4e2;">›</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px;">
+        <sc-for list="{{ yearMonths }}" as="ym" hint-placeholder-count="12">
+          <div style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:14px;padding:10px;">
+            <div onClick="{{ ym.openMonth }}" style="font-size:12.5px;font-weight:600;color:#1c1d1f;cursor:pointer;margin-bottom:6px;">{{ ym.label }}</div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;">
+              <sc-for list="{{ ym.cells }}" as="cell" hint-placeholder-count="35">
+                <div onClick="{{ cell.select }}" style="{{ cell.style }}"></div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- LIST: horário do dia -->
+    <sc-if value="{{ isHorario }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;background:{{ surface }};border:1px solid #e4e4e2;border-radius:14px;padding:10px 14px;" class="no-print">
+        <div onClick="{{ prevHorarioDay }}" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6a6c70;font-size:14px;">‹</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="font-size:13.5px;font-weight:600;color:#1c1d1f;">{{ horarioDateLabel }}</div>
+          <input type="date" value="{{ horarioDateValue }}" onInput="{{ onHorarioDateInput }}" style="border:1px solid #e4e4e2;background:#fafafa;border-radius:8px;padding:5px 8px;font-size:12px;color:#5a5c60;" />
+        </div>
+        <div onClick="{{ nextHorarioDay }}" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#6a6c70;font-size:14px;">›</div>
+      </div>
+      <sc-if value="{{ hasUntimedHorario }}" hint-placeholder-val="{{ false }}">
+        <div style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.03);margin-top:16px;">
+          <div style="padding:10px 18px;background:{{ groupHeaderBg }};font-size:12px;font-weight:600;color:#9a9b9f;">Sem horário</div>
+          <sc-for list="{{ untimedHorario }}" as="t" hint-placeholder-count="2">
+            <div style="{{ t.rowStyle }}">
+              <div style="{{ rowInnerStyle }}">
+                <div onClick="{{ t.toggle }}" style="{{ t.checkStyle }}">{{ t.checkMark }}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="{{ t.titleStyle }}">{{ t.title }}</div>
+                </div>
+                <div style="{{ t.tagStyle }}">{{ t.cat }}</div>
+                <div onClick="{{ t.remove }}" title="Remover" class="no-print" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:15px;cursor:pointer;">×</div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <div style="margin-top:16px;display:flex;flex-direction:column;">
+        <sc-for list="{{ hourRows }}" as="hr" hint-placeholder-count="18">
+          <div style="display:flex;gap:12px;min-height:40px;">
+            <div style="width:52px;flex:none;text-align:right;padding-top:9px;font-size:11.5px;font-weight:600;color:#9a9b9f;font-variant-numeric:tabular-nums;">{{ hr.hourLabel }}</div>
+            <div style="width:2px;flex:none;background:#e4e4e2;"></div>
+            <div style="flex:1;min-width:0;padding:4px 0 10px 6px;">
+              <sc-if value="{{ hr.hasItems }}" hint-placeholder-val="{{ false }}">
+                <sc-for list="{{ hr.items }}" as="t" hint-placeholder-count="1">
+                  <div style="background:{{ surface }};border:1px solid #e4e4e2;border-radius:12px;margin-bottom:6px;">
+                    <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;">
+                      <div onClick="{{ t.toggle }}" style="{{ t.checkStyle }}">{{ t.checkMark }}</div>
+                      <div style="flex:1;min-width:0;">
+                        <div style="{{ t.titleStyle }}">{{ t.title }}</div>
+                      </div>
+                      <div style="{{ t.tagStyle }}">{{ t.cat }}</div>
+                      <div onClick="{{ t.remove }}" title="Remover" class="no-print" style="width:24px;height:24px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#c5c6c8;font-size:14px;cursor:pointer;">×</div>
+                    </div>
+                  </div>
+                </sc-for>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    </sc-if>
+
+    <!-- FOOTER -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;padding:0 4px;flex-wrap:wrap;" class="no-print">
+      <div style="font-size:12px;color:#a7a8ac;">Salvo automaticamente neste navegador.</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div onClick="{{ exportPdf }}" style="font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #e0e0de;">Exportar em PDF</div>
+        <div onClick="{{ exportData }}" style="font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #e0e0de;">Exportar dados</div>
+        <label style="font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #e0e0de;">
+          Importar dados
+          <input type="file" accept="application/json" onChange="{{ onImportFile }}" style="display:none;" />
+        </label>
+        <sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ undo }}" style="font-size:12.5px;font-weight:500;color:#5a5c60;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #e0e0de;">↶ Desfazer</div>
+        </sc-if>
+        <div onClick="{{ toggleHideDone }}" style="{{ hideDoneBtnStyle }}">{{ hideDoneLabel }}</div>
+        <sc-if value="{{ hasDone }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ clearDone }}" style="font-size:12.5px;font-weight:500;color:#86888c;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #e0e0de;">Limpar concluídas</div>
+        </sc-if>
+        <div onClick="{{ clearAll }}" style="font-size:12.5px;font-weight:500;color:#c0392b;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid #e0e0de;">Apagar tudo</div>
+        <div onClick="{{ toggleKeyHelp }}" title="Atalhos de teclado" style="width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#5a5c60;font-size:13px;font-weight:600;cursor:pointer;border:1px solid #e0e0de;">?</div>
+      </div>
+    </div>
+
+    <sc-if value="{{ showKeyHelp }}" hint-placeholder-val="{{ false }}">
+      <div class="no-print" style="position:fixed;right:20px;bottom:20px;background:{{ surface }};border:1px solid #e4e4e2;border-radius:14px;padding:16px 18px;box-shadow:0 16px 40px -16px rgba(0,0,0,.3);z-index:50;max-width:280px;">
+        <div style="font-size:13px;font-weight:600;color:#1c1d1f;margin-bottom:10px;">Atalhos de teclado</div>
+        <sc-for list="{{ keyShortcuts }}" as="k" hint-placeholder-count="6">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;">
+            <span style="font-size:11.5px;font-weight:600;color:#5a5c60;background:#eeeeec;padding:2px 7px;border-radius:6px;">{{ k.keys }}</span>
+            <span style="font-size:12px;color:#86888c;text-align:right;">{{ k.desc }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+    </sc-if>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:820,&quot;height&quot;:720},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Verde musgo&quot;,&quot;options&quot;:[&quot;Grafite&quot;,&quot;Azul-noite&quot;,&quot;Sépia&quot;,&quot;Vibrante&quot;,&quot;Azul vibrante&quot;,&quot;Roxo vibrante&quot;,&quot;Preto e branco&quot;,&quot;Alto contraste&quot;,&quot;Verde musgo&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Clima&quot;},&quot;density&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Confortável&quot;,&quot;options&quot;:[&quot;Confortável&quot;,&quot;Compacto&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Clima&quot;},&quot;titleFace&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;Serif&quot;,&quot;options&quot;:[&quot;Serif&quot;,&quot;Sans&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Clima&quot;}}">
+class Component extends DCLogic {
+  KEY = 'adp-agenda-v2';
+  CATS_KEY = 'adp-agenda-cats-v1';
+  DEFAULT_CATEGORIES = [
+    { name: 'Trabalho', color: '#3f5b7c' },
+    { name: 'Casa', color: '#5f7a5a' },
+    { name: 'Clientes', color: '#a06a3c' },
+  ];
+  CAT_PALETTE = ['#3f5b7c', '#5f7a5a', '#a06a3c', '#b5453f', '#6d28d9', '#0f9d58', '#c9a227', '#0b5fff', '#e0197a'];
+
+  state = {
+    tasks: null,          // loaded in mount
+    categories: null,     // loaded in mount
+    view: 'hoje',         // hoje | amanha | semana
+    filter: 'Todos',
+    draftTitle: '',
+    draftCat: 'Trabalho',
+    draftRepeat: 'none',   // none | diaria | semanal
+    draftPriority: 'media', // alta | media | baixa
+    draftDate: null,       // explicit date override for the compose bar; null = use current view's default
+    editingId: null,
+    permissionDenied: false,
+    monthOffset: 0,        // months forward/back from current month
+    yearOffset: 0,         // years forward/back from current year
+    selectedDate: null,    // date key selected in month view (defaults to today)
+    searchQuery: '',
+    subtaskDrafts: {},
+    canUndo: false,
+    showCatForm: false,
+    newCatName: '',
+    newCatColor: '#6d28d9',
+    importMsg: '',
+    showKeyHelp: false,
+    hideDone: false,
+    monthListMode: false,
+    horarioDate: null,
+    weekDrafts: {},
+    authState: 'loading', // loading | signedOut | signedIn
+    userId: null,
+    authEmail: '',
+    authPassword: '',
+    authError: '',
+  };
+  DOW_SHORT = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  MONTHS_FULL = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+  // ---- date helpers ----
+  key(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  parseKey(key) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); }
+  addDays(base, n) { const d = new Date(base); d.setDate(d.getDate() + n); return d; }
+
+  constructor(props) {
+    super(props);
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    this.today = this.key(today);
+    this.tomorrow = this.key(this.addDays(today, 1));
+    this.searchInputRef = React.createRef();
+    this.composeInputRef = React.createRef();
+  }
+
+  handleKeyDown = (e) => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea';
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !typing) {
+      e.preventDefault(); this.undo(); return;
+    }
+    if (e.key === 'Escape') {
+      if (this.state.searchQuery) this.setState({ searchQuery: '' });
+      if (this.state.showKeyHelp) this.setState({ showKeyHelp: false });
+      if (this.searchInputRef.current) this.searchInputRef.current.blur();
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      return;
+    }
+    if (typing) return;
+    if (e.key === '/') { e.preventDefault(); if (this.searchInputRef.current) this.searchInputRef.current.focus(); return; }
+    if (e.key.toLowerCase() === 'n') { e.preventDefault(); if (this.composeInputRef.current) this.composeInputRef.current.focus(); return; }
+    if (e.key === '?') { e.preventDefault(); this.setState(s => ({ showKeyHelp: !s.showKeyHelp })); return; }
+    const viewMap = { '1': 'hoje', '2': 'amanha', '3': 'semana', '4': 'mes', '5': 'ano', '6': 'horario' };
+    if (viewMap[e.key]) { this.setState({ view: viewMap[e.key], filter: 'Todos', editingId: null }); return; }
+  };
+
+  seed() {
+    return [
+      { id: this.uid(), title: 'Fechar proposta do cliente Nova', cat: 'Clientes', done: false, note: 'Enviar hoje. Incluir escopo de manutenção.', time: '11:00', remind: true, repeat: 'none', doneDates: [], priority: 'alta', date: this.today },
+      { id: this.uid(), title: 'Responder e-mails pendentes', cat: 'Trabalho', done: true, note: '', time: '09:00', remind: false, repeat: 'none', doneDates: [], priority: 'media', date: this.today },
+      { id: this.uid(), title: 'Revisar contrato de serviço', cat: 'Trabalho', done: false, note: '', time: '', repeat: 'none', doneDates: [], priority: 'media', date: this.key(this.addDays(this.parseKey(this.today), -1)) },
+      { id: this.uid(), title: 'Agendar manutenção do carro', cat: 'Casa', done: false, note: '', time: '', repeat: 'none', doneDates: [], priority: 'baixa', date: this.key(this.addDays(this.parseKey(this.today), -2)) },
+      { id: this.uid(), title: 'Planejar reunião de equipe', cat: 'Trabalho', done: false, note: '', time: '14:30', remind: false, repeat: 'none', doneDates: [], priority: 'media', date: this.tomorrow },
+      { id: this.uid(), title: 'Comprar mantimentos da semana', cat: 'Casa', done: false, note: '', time: '', repeat: 'none', doneDates: [], priority: 'baixa', date: this.tomorrow },
+      { id: this.uid(), title: 'Academia', cat: 'Casa', done: false, note: '', time: '07:00', remind: false, repeat: 'diaria', doneDates: [], priority: 'media', date: this.key(this.addDays(this.parseKey(this.today), -3)) },
+      { id: this.uid(), title: 'Reunião de equipe', cat: 'Trabalho', done: false, note: '', time: '09:30', remind: false, repeat: 'semanal', doneDates: [], priority: 'alta', date: this.today },
+    ];
+  }
+
+  uid() { this._c = (this._c || 0) + 1; return Date.now().toString(36) + '-' + this._c; }
+
+  componentDidMount() {
+    let tasks;
+    try {
+      const raw = localStorage.getItem(this.KEY);
+      tasks = raw ? JSON.parse(raw) : this.seed();
+    } catch (e) { tasks = this.seed(); }
+    // migrate: any task without a date lands on today; older tasks get sensible defaults
+    tasks = tasks.map(t => ({ ...(t.date ? t : { ...t, date: this.today }), time: t.time || '', remind: !!t.remind, repeat: t.repeat || 'none', doneDates: t.doneDates || [], priority: t.priority || 'media', attachments: t.attachments || [], subtasks: t.subtasks || [] }));
+
+    let categories;
+    try {
+      const rawCats = localStorage.getItem(this.CATS_KEY);
+      categories = rawCats ? JSON.parse(rawCats) : this.DEFAULT_CATEGORIES;
+    } catch (e) { categories = this.DEFAULT_CATEGORIES; }
+
+    let denied = false;
+    try { denied = typeof Notification !== 'undefined' && Notification.permission === 'denied'; } catch (e) {}
+    this.setState({ tasks, categories, permissionDenied: denied });
+    this.scheduleReminders(tasks);
+    window.addEventListener('keydown', this.handleKeyDown);
+    this.initSupabase();
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('online', this.flushOutbox);
+    if (this.channel && this.sb) this.sb.removeChannel(this.channel);
+  }
+
+  initSupabase = async () => {
+    try {
+      this.syncMod = await import('./supabase-sync.js');
+      this.sb = this.syncMod.initClient();
+      const { data: { session } } = await this.sb.auth.getSession();
+      if (session) { this.onSignedIn(session); } else { this.setState({ authState: 'signedOut' }); }
+      this.sb.auth.onAuthStateChange((event, session) => {
+        if (session && this.state.userId !== session.user.id) this.onSignedIn(session);
+        if (!session && this.state.authState === 'signedIn') this.setState({ authState: 'signedOut', userId: null });
+      });
+    } catch (e) { this.setState({ authState: 'signedOut' }); }
+  };
+
+  onSignedIn = async (session) => {
+    const userId = session.user.id;
+    this.setState({ authState: 'signedIn', userId, authError: '' });
+    try {
+      await this.syncMod.migrateIfNeeded(this.sb, userId, this.state.tasks, this.state.categories);
+      const remote = await this.syncMod.fetchAll(this.sb, userId);
+      this.applyingRemote = true;
+      const tasks = remote.tasks.length ? remote.tasks : this.state.tasks;
+      const categories = remote.categories.length ? remote.categories : this.state.categories;
+      this.lastTaskIds = new Set(tasks.map(t => t.id));
+      this.setState({ tasks, categories });
+      try { localStorage.setItem(this.KEY, JSON.stringify(tasks)); } catch (e) {}
+      try { localStorage.setItem(this.CATS_KEY, JSON.stringify(categories)); } catch (e) {}
+      this.scheduleReminders(tasks);
+      this.applyingRemote = false;
+      this.channel = this.syncMod.subscribeRealtime(this.sb, userId, this.onRemoteTaskChange, this.onRemoteCategoryChange);
+      this.flushOutbox();
+      window.addEventListener('online', this.flushOutbox);
+    } catch (e) { this.applyingRemote = false; }
+  };
+
+  flushOutbox = () => { if (this.sb) this.syncMod.flushOutbox(this.sb); };
+
+  onRemoteTaskChange = (payload) => {
+    if (this.applyingRemote) return;
+    this.setState(s => {
+      let tasks = s.tasks || [];
+      if (payload.eventType === 'DELETE' || (payload.new && payload.new.deleted_at)) {
+        tasks = tasks.filter(t => t.id !== payload.old?.id && t.id !== payload.new?.id);
+      } else if (payload.new) {
+        const row = this.syncMod.rowToTask(payload.new);
+        const idx = tasks.findIndex(t => t.id === row.id);
+        tasks = idx >= 0 ? tasks.map((t, i) => i === idx ? row : t) : [row, ...tasks];
+      }
+      try { localStorage.setItem(this.KEY, JSON.stringify(tasks)); } catch (e) {}
+      this.scheduleReminders(tasks);
+      return { tasks };
+    });
+  };
+
+  onRemoteCategoryChange = (payload) => {
+    if (this.applyingRemote) return;
+    this.setState(s => {
+      let categories = s.categories || [];
+      if (payload.eventType === 'DELETE' || (payload.new && payload.new.deleted_at)) {
+        categories = categories.filter(c => c.id !== payload.old?.id && c.id !== payload.new?.id);
+      } else if (payload.new) {
+        const row = this.syncMod.rowToCat(payload.new);
+        const idx = categories.findIndex(c => c.id === row.id);
+        categories = idx >= 0 ? categories.map((c, i) => i === idx ? row : c) : [...categories, row];
+      }
+      try { localStorage.setItem(this.CATS_KEY, JSON.stringify(categories)); } catch (e) {}
+      return { categories };
+    });
+  };
+
+  onAuthEmailInput = (e) => this.setState({ authEmail: e.target.value, authError: '' });
+  onAuthPasswordInput = (e) => this.setState({ authPassword: e.target.value, authError: '' });
+  onAuthPasswordKey = (e) => { if (e.key === 'Enter') this.signInEmail(); };
+
+  signInGoogle = async () => {
+    if (!this.sb) return;
+    await this.sb.auth.signInWithOAuth({ provider: 'google' });
+  };
+
+  signInEmail = async () => {
+    if (!this.sb) return;
+    const { error } = await this.sb.auth.signInWithPassword({ email: this.state.authEmail, password: this.state.authPassword });
+    if (error) this.setState({ authError: error.message });
+  };
+
+  signUpEmail = async () => {
+    if (!this.sb) return;
+    const { error } = await this.sb.auth.signUp({ email: this.state.authEmail, password: this.state.authPassword });
+    if (error) this.setState({ authError: error.message });
+    else this.setState({ authError: 'Conta criada. Verifique seu e-mail se a confirmação estiver ativa, ou entre agora.' });
+  };
+
+  componentDidUpdate(prevProps, prevState) {
+    if (!prevState || !this.state) return;
+    if (prevState.tasks !== this.state.tasks) this.scheduleReminders(this.state.tasks || []);
+  }
+
+  componentWillUnmount() {
+    Object.values(this.timers || {}).forEach(clearTimeout);
+    window.removeEventListener('keydown', this.handleKeyDown);
+  }
+
+  scheduleReminders(tasks) {
+    Object.values(this.timers || {}).forEach(clearTimeout);
+    this.timers = {};
+    try { if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return; } catch (e) { return; }
+    const now = new Date();
+    (tasks || []).filter(t => t.remind && t.time && t.date === this.today && !t.done).forEach(t => {
+      const [hh, mm] = t.time.split(':').map(Number);
+      const target = new Date(); target.setHours(hh, mm, 0, 0);
+      const delay = target - now;
+      if (delay > 0 && delay < 24 * 3600 * 1000) {
+        this.timers[t.id] = setTimeout(() => {
+          try { new Notification('Hora de: ' + t.title, { body: t.cat + (t.note ? ' · ' + t.note : ''), tag: t.id }); } catch (e) {}
+        }, delay);
+      }
+    });
+  }
+
+  testNotification = () => {
+    try {
+      if (typeof Notification === 'undefined') { this.setState({ importMsg: 'Este navegador não suporta notificações.' }); return; }
+      if (Notification.permission === 'granted') {
+        new Notification('Teste da Agenda', { body: 'Se você está vendo isso, as notificações funcionam! 🎉' });
+      } else if (Notification.permission === 'denied') {
+        this.setState({ permissionDenied: true });
+      } else {
+        Notification.requestPermission().then(p => {
+          if (p === 'granted') new Notification('Teste da Agenda', { body: 'Se você está vendo isso, as notificações funcionam! 🎉' });
+          else this.setState({ permissionDenied: p === 'denied' });
+        });
+      }
+    } catch (e) { this.setState({ permissionDenied: true }); }
+  };
+
+  toggleRemind = (id) => {
+    const task = (this.state.tasks || []).find(t => t.id === id);
+    if (!task) return;
+    if (!task.remind) {
+      try {
+        if (typeof Notification === 'undefined') return;
+        if (Notification.permission === 'granted') {
+          this.update(list => list.map(t => t.id === id ? { ...t, remind: true } : t));
+        } else if (Notification.permission === 'denied') {
+          this.setState({ permissionDenied: true });
+        } else {
+          Notification.requestPermission().then(p => {
+            if (p === 'granted') this.update(list => list.map(t => t.id === id ? { ...t, remind: true } : t));
+            else this.setState({ permissionDenied: p === 'denied' });
+          }).catch(() => this.setState({ permissionDenied: true }));
+        }
+      } catch (e) { this.setState({ permissionDenied: true }); }
+    } else {
+      this.update(list => list.map(t => t.id === id ? { ...t, remind: false } : t));
+    }
+  };
+
+  persist(tasks) {
+    try { localStorage.setItem(this.KEY, JSON.stringify(tasks)); } catch (e) {}
+    if (this.sb && this.state.authState === 'signedIn' && !this.applyingRemote) {
+      const nowIds = new Set(tasks.map(t => t.id));
+      const removedIds = [...(this.lastTaskIds || [])].filter(id => !nowIds.has(id));
+      this.lastTaskIds = nowIds;
+      this.syncMod.syncTasks(this.sb, this.state.userId, tasks, removedIds);
+    }
+  }
+
+  update(fn) {
+    this.setState(s => {
+      this.history = this.history || [];
+      this.history.push(s.tasks || []);
+      if (this.history.length > 20) this.history.shift();
+      const tasks = fn(s.tasks || []);
+      this.persist(tasks);
+      return { tasks, canUndo: true };
+    });
+  }
+
+  undo = () => {
+    if (!this.history || !this.history.length) return;
+    const prev = this.history.pop();
+    this.persist(prev);
+    this.setState({ tasks: prev, canUndo: this.history.length > 0 });
+  };
+
+  targetDate() {
+    if (this.state.draftDate) return this.state.draftDate;
+    if (this.state.view === 'amanha') return this.tomorrow;
+    if (this.state.view === 'mes') return this.state.selectedDate || this.today;
+    return this.today;
+  }
+
+  addTask = () => {
+    const title = this.state.draftTitle.trim();
+    if (!title) return;
+    const t = { id: this.uid(), title, cat: this.state.draftCat, done: false, note: '', time: this.state.draftTime || '', remind: false, repeat: this.state.draftRepeat, doneDates: [], priority: this.state.draftPriority, attachments: [], subtasks: [], date: this.targetDate() };
+    this.update(list => [t, ...list]);
+    this.setState({ draftTitle: '', draftRepeat: 'none', draftPriority: 'media', draftDate: null, draftTime: '' });
+  };
+
+  getWeekDraft(dateKey) {
+    const d = (this.state.weekDrafts || {})[dateKey];
+    const cats = this.state.categories || this.DEFAULT_CATEGORIES;
+    return d || { title: '', cat: (cats[0] || {}).name || 'Trabalho', time: '', repeat: 'none' };
+  }
+
+  patchWeekDraft(dateKey, patch) {
+    this.setState(s => ({ weekDrafts: { ...(s.weekDrafts || {}), [dateKey]: { ...this.getWeekDraft(dateKey), ...patch } } }));
+  }
+
+  setWeekDraft(dateKey, text) { this.patchWeekDraft(dateKey, { title: text }); }
+
+  cycleWeekDraftCat(dateKey) {
+    const names = (this.state.categories || this.DEFAULT_CATEGORIES).map(c => c.name);
+    if (!names.length) return;
+    const cur = this.getWeekDraft(dateKey).cat;
+    const next = names[(names.indexOf(cur) + 1) % names.length];
+    this.patchWeekDraft(dateKey, { cat: next });
+  }
+
+  cycleWeekDraftRepeat(dateKey) {
+    const order = ['none', 'diaria', 'semanal'];
+    const cur = this.getWeekDraft(dateKey).repeat;
+    this.patchWeekDraft(dateKey, { repeat: order[(order.indexOf(cur) + 1) % order.length] });
+  }
+
+  addTaskForDate(dateKey) {
+    const draft = this.getWeekDraft(dateKey);
+    const title = (draft.title || '').trim();
+    if (!title) return;
+    const t = { id: this.uid(), title, cat: draft.cat, done: false, note: '', time: draft.time || '', remind: false, repeat: draft.repeat || 'none', doneDates: [], priority: 'media', attachments: [], subtasks: [], date: dateKey };
+    this.update(list => [t, ...list]);
+    this.patchWeekDraft(dateKey, { title: '', time: '', repeat: 'none' });
+  }
+
+  cycleRepeat = () => {
+    const order = ['none', 'diaria', 'semanal'];
+    this.setState(s => ({ draftRepeat: order[(order.indexOf(s.draftRepeat) + 1) % order.length] }));
+  };
+
+  cyclePriority = () => {
+    const order = ['media', 'alta', 'baixa'];
+    this.setState(s => ({ draftPriority: order[(order.indexOf(s.draftPriority) + 1) % order.length] }));
+  };
+
+  PRIORITY = {
+    alta:  { label: 'Alta',  color: '#b5453f', weight: 0 },
+    media: { label: 'Média', color: '#9a9b9f', weight: 1 },
+    baixa: { label: 'Baixa', color: '#6a8caf', weight: 2 },
+  };
+
+  // ---- recurrence ----
+  REPEAT_LABELS = { diaria: 'Diária', semanal: 'Semanal' };
+
+  occursOn(t, dateKey) {
+    if (t.repeat === 'none') return t.date === dateKey;
+    if (dateKey < t.date) return false;
+    if (t.repeat === 'diaria') return true;
+    if (t.repeat === 'semanal') return this.parseKey(dateKey).getDay() === this.parseKey(t.date).getDay();
+    return false;
+  }
+
+  isDoneOn(t, dateKey) { return t.repeat === 'none' ? t.done : (t.doneDates || []).includes(dateKey); }
+
+  toOcc(t, occDate) {
+    return { ...t, date: occDate, done: this.isDoneOn(t, occDate), _masterId: t.id, _occDate: occDate, _recurring: t.repeat !== 'none' };
+  }
+
+  expand(dateKey, list) {
+    return (list || this.state.tasks || []).filter(t => this.occursOn(t, dateKey)).map(t => this.toOcc(t, dateKey));
+  }
+
+  toggleOccurrence(masterId, dateKey) {
+    this.update(list => list.map(t => {
+      if (t.id !== masterId) return t;
+      if (t.repeat === 'none') return { ...t, done: !t.done };
+      const dd = t.doneDates || [];
+      const has = dd.includes(dateKey);
+      return { ...t, doneDates: has ? dd.filter(d => d !== dateKey) : [...dd, dateKey] };
+    }));
+  }
+
+  toggle(id) { this.update(list => list.map(t => t.id === id ? { ...t, done: !t.done } : t)); }
+  cycleTaskRepeat(id) {
+    const order = ['none', 'diaria', 'semanal'];
+    this.update(list => list.map(t => t.id === id ? { ...t, repeat: order[(order.indexOf(t.repeat) + 1) % order.length] } : t));
+  }
+  cycleTaskCat(id) {
+    const names = (this.state.categories || this.DEFAULT_CATEGORIES).map(c => c.name);
+    if (!names.length) return;
+    this.update(list => list.map(t => t.id === id ? { ...t, cat: names[(names.indexOf(t.cat) + 1) % names.length] } : t));
+  }
+  postponeTask(id) { this.update(list => list.map(t => t.id === id ? { ...t, date: this.tomorrow } : t)); }
+  remove(id) { this.update(list => list.filter(t => t.id !== id)); }
+  setNote(id, note) { this.update(list => list.map(t => t.id === id ? { ...t, note } : t)); }
+  setTime(id, time) { this.update(list => list.map(t => t.id === id ? { ...t, time } : t)); }
+  setTitle(id, title) { this.update(list => list.map(t => t.id === id ? { ...t, title } : t)); }
+  setDate(id, date) { this.update(list => list.map(t => t.id === id ? { ...t, date } : t)); }
+
+  addAttachment(id, file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const att = { id: this.uid(), name: file.name, type: file.type, dataUrl: reader.result };
+      this.update(list => list.map(t => t.id === id ? { ...t, attachments: [...(t.attachments || []), att] } : t));
+    };
+    reader.readAsDataURL(file);
+  }
+  removeAttachment(taskId, attId) {
+    this.update(list => list.map(t => t.id === taskId ? { ...t, attachments: (t.attachments || []).filter(a => a.id !== attId) } : t));
+  }
+
+  addSubtask(taskId, text) {
+    const trimmed = (text || '').trim();
+    if (!trimmed) return;
+    const sub = { id: this.uid(), text: trimmed, done: false };
+    this.update(list => list.map(t => t.id === taskId ? { ...t, subtasks: [...(t.subtasks || []), sub] } : t));
+  }
+  toggleSubtask(taskId, subId) {
+    this.update(list => list.map(t => t.id === taskId ? { ...t, subtasks: (t.subtasks || []).map(s => s.id === subId ? { ...s, done: !s.done } : s) } : t));
+  }
+  removeSubtask(taskId, subId) {
+    this.update(list => list.map(t => t.id === taskId ? { ...t, subtasks: (t.subtasks || []).filter(s => s.id !== subId) } : t));
+  }
+  setSubtaskDraft(taskId, text) {
+    this.setState(s => ({ subtaskDrafts: { ...(s.subtaskDrafts || {}), [taskId]: text } }));
+  }
+  clearDone = () => this.update(list => list.filter(t => !(t.done && this.inCurrentView(t))));
+  clearAll = () => {
+    if (!window.confirm('Apagar TODAS as tarefas e recomeçar do zero? Isso não pode ser desfeito.')) return;
+    this.update(() => []);
+  };
+  exportPdf = () => { window.print(); };
+
+  exportData = () => {
+    const payload = { version: 1, exportedAt: new Date().toISOString(), tasks: this.state.tasks || [], categories: this.state.categories || this.DEFAULT_CATEGORIES };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `agenda-agnaldo-${this.today}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+
+  onImportFile = (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || !Array.isArray(data.tasks)) throw new Error('formato inválido');
+        const tasks = data.tasks.map(t => ({
+          ...t,
+          time: t.time || '', remind: !!t.remind, repeat: t.repeat || 'none', doneDates: t.doneDates || [],
+          priority: t.priority || 'media', attachments: t.attachments || [], subtasks: t.subtasks || [],
+        }));
+        const categories = Array.isArray(data.categories) && data.categories.length ? data.categories : this.DEFAULT_CATEGORIES;
+        this.persist(tasks);
+        this.persistCats(categories);
+        this.setState({ tasks, categories, importMsg: `Importado com sucesso: ${tasks.length} tarefa(s).` });
+        this.scheduleReminders(tasks);
+      } catch (err) {
+        this.setState({ importMsg: 'Não foi possível importar este arquivo — verifique se é um JSON exportado pela Agenda Agnaldo.' });
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  catColor(name) {
+    const found = (this.state.categories || this.DEFAULT_CATEGORIES).find(c => c.name === name);
+    return found ? found.color : '#9a9b9f';
+  }
+
+  persistCats(cats) {
+    try { localStorage.setItem(this.CATS_KEY, JSON.stringify(cats)); } catch (e) {}
+    if (this.sb && this.state.authState === 'signedIn' && !this.applyingRemote) {
+      this.syncMod.syncCategories(this.sb, this.state.userId, cats);
+    }
+  }
+
+  addCategory = () => {
+    const name = this.state.newCatName.trim();
+    if (!name) return;
+    const exists = (this.state.categories || []).some(c => c.name.toLowerCase() === name.toLowerCase());
+    if (exists) { this.setState({ draftCat: name, showCatForm: false, newCatName: '' }); return; }
+    const cat = { id: this.uid(), name, color: this.state.newCatColor };
+    this.setState(s => {
+      const categories = [...(s.categories || []), cat];
+      this.persistCats(categories);
+      return { categories, draftCat: name, showCatForm: false, newCatName: '' };
+    });
+  };
+
+  // a task belongs to the current view's list
+  inCurrentView(t) {
+    if (this.state.view === 'amanha') return t.date === this.tomorrow;
+    if (this.state.view === 'semana' || this.state.view === 'mes') return true; // handled separately
+    // hoje: tasks dated today, plus overdue not-done tasks that roll forward
+    return t.date === this.today || (t.date < this.today && !t.done);
+  }
+
+  dayDiff(dateKey) {
+    const a = this.parseKey(this.today), b = this.parseKey(dateKey);
+    return Math.round((a - b) / 86400000);
+  }
+
+  // compact row used in the week/month views (accepts occurrence objects from expand())
+  taskRow(t, opts) {
+    const c = this.catColor(t.cat);
+    const masterId = t._masterId || t.id;
+    const occDate = t._occDate || t.date;
+    return {
+      title: t.title, cat: t.cat, note: t.note,
+      hasTime: !!t.time, time: t.time || '',
+      hasNote: !!t.note,
+      hasPriority: t.priority && t.priority !== 'media',
+      priorityDotStyle: `width:7px;height:7px;border-radius:50%;flex:none;background:${(this.PRIORITY[t.priority]||this.PRIORITY.media).color};`,
+      toggle: () => this.toggleOccurrence(masterId, occDate),
+      remove: () => this.remove(masterId),
+      rowStyle: `border-top:1px solid #f0f0ee;`,
+      checkStyle: `width:20px;height:20px;flex:none;margin-top:1px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;` +
+        (t.done ? `background:${c};color:#fff;border:1.5px solid ${c};` : 'background:#fff;border:1.5px solid #d4d4d2;color:transparent;'),
+      checkMark: '✓',
+      titleStyle: `font-size:14px;font-weight:450;color:#1c1d1f;` + (t.done ? 'text-decoration:line-through;color:#b3b4b7;' : ''),
+      tagStyle: `flex:none;padding:2px 8px;border-radius:7px;font-size:10.5px;font-weight:600;background:${c}1a;color:${c};`,
+    };
+  }
+
+  // full editable row (checkbox, priority, subtasks, attachments, reminder, edit panel) — used by
+  // both the Hoje/Amanhã flat list and the Mês selected-day list
+  buildTaskRow(t, S, ink) {
+    const c = this.catColor(t.cat);
+    const masterId = t._masterId || t.id;
+    const occDate = t._occDate || t.date;
+    const carried = S.view === 'hoje' && t.date < this.today;
+    const diff = this.dayDiff(t.date);
+    return {
+      title: t.title, cat: t.cat, note: t.note,
+      hasTime: !!t.time, time: t.time || '',
+      hasPriority: t.priority && t.priority !== 'media',
+      priorityDotStyle: `width:7px;height:7px;border-radius:50%;flex:none;background:${(this.PRIORITY[t.priority]||this.PRIORITY.media).color};`,
+      hasAttachments: (t.attachments || []).length > 0,
+      attachCount: (t.attachments || []).length,
+      attachments: (t.attachments || []).map(a => ({ name: a.name, dataUrl: a.dataUrl, remove: () => this.removeAttachment(masterId, a.id) })),
+      onFileInput: (e) => { this.addAttachment(masterId, e.target.files[0]); e.target.value = ''; },
+      hasSubtasks: (t.subtasks || []).length > 0,
+      subtaskProgress: `${(t.subtasks||[]).filter(s=>s.done).length}/${(t.subtasks||[]).length}`,
+      subtasks: (t.subtasks || []).map(sub => ({
+        text: sub.text,
+        checkMark: '✓',
+        checkStyle: `width:18px;height:18px;flex:none;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;` +
+          (sub.done ? `background:${c};color:#fff;border:1.5px solid ${c};` : 'background:#fff;border:1.5px solid #d4d4d2;color:transparent;'),
+        textStyle: `flex:1;font-size:13px;color:#1c1d1f;` + (sub.done ? 'text-decoration:line-through;color:#b3b4b7;' : ''),
+        toggle: () => this.toggleSubtask(masterId, sub.id),
+        remove: () => this.removeSubtask(masterId, sub.id),
+      })),
+      subtaskDraft: S.subtaskDrafts[masterId] || '',
+      onSubtaskInput: (e) => this.setSubtaskDraft(masterId, e.target.value),
+      onSubtaskKey: (e) => { if (e.key === 'Enter') { this.addSubtask(masterId, S.subtaskDrafts[masterId]); this.setSubtaskDraft(masterId, ''); } },
+      onSubtaskAddClick: () => { this.addSubtask(masterId, S.subtaskDrafts[masterId]); this.setSubtaskDraft(masterId, ''); },
+      subtaskAddBtnStyle: `flex:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;` +
+        ((S.subtaskDrafts[masterId] || '').trim() ? `background:${ink};color:#fff;` : 'background:#eeeeec;color:#b3b4b7;'),
+      carried,
+      carriedLabel: diff === 1 ? 'de ontem' : `há ${diff} dias`,
+      recurring: !!t._recurring,
+      repeatLabel: this.REPEAT_LABELS[t.repeat] || '',
+      repeatEditLabel: t.repeat === 'none' ? 'Não repete' : `Repete: ${this.REPEAT_LABELS[t.repeat]}`,
+      cycleRepeatOnTask: () => this.cycleTaskRepeat(masterId),
+      repeatEditBtnStyle: `flex:none;padding:7px 12px;border-radius:9px;font-size:12.5px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px;` +
+        (t.repeat !== 'none' ? `background:${ink}14;color:${ink};` : 'background:#eeeeec;color:#6a6c70;'),
+      cycleCatOnTask: () => this.cycleTaskCat(masterId),
+      catEditBtnStyle: `flex:none;padding:7px 12px;border-radius:9px;font-size:12.5px;font-weight:500;cursor:pointer;background:${c}1a;color:${c};`,
+      hasNote: !!t.note && S.editingId !== masterId,
+      editing: S.editingId === masterId,
+      rowStyle: `border-top:1px solid #f0f0ee;`,
+      toggle: () => this.toggleOccurrence(masterId, occDate),
+      canPostpone: !t.done && t.date !== this.tomorrow && t.repeat === 'none',
+      postpone: () => this.postponeTask(masterId),
+      remove: () => this.remove(masterId),
+      removeTitle: t._recurring ? 'Remover série' : 'Remover',
+      toggleNote: () => this.setState(s => ({ editingId: s.editingId === masterId ? null : masterId })),
+      onNoteInput: (e) => this.setNote(masterId, e.target.value),
+      onTimeInput: (e) => this.setTime(masterId, e.target.value),
+      onTitleInput: (e) => this.setTitle(masterId, e.target.value),
+      dateEditValue: t.date,
+      onDateEditInput: (e) => { if (e.target.value) this.setDate(masterId, e.target.value); },
+      toggleRemind: () => this.toggleRemind(masterId),
+      remindIcon: t.remind ? '🔔' : '🔕',
+      remindTitle: t.remind ? 'Lembrete ativado — clique para desativar' : 'Ativar lembrete por notificação',
+      remindBtnStyle: `width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;` +
+        (t.remind ? `background:${c}1a;` : 'background:transparent;opacity:.55;'),
+      checkStyle: `width:22px;height:22px;flex:none;margin-top:1px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;` +
+        (t.done ? `background:${c};color:#fff;border:1.5px solid ${c};` : 'background:#fff;border:1.5px solid #d4d4d2;color:transparent;'),
+      checkMark: '✓',
+      titleStyle: `font-size:15px;font-weight:450;color:#1c1d1f;` + (t.done ? 'text-decoration:line-through;color:#b3b4b7;' : ''),
+      tagStyle: `flex:none;padding:2px 8px;border-radius:7px;font-size:11px;font-weight:600;background:${c}1a;color:${c};`,
+      noteBtnStyle: `width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;` +
+        (S.editingId === masterId ? 'background:#1c1d1f;color:#fff;' : (t.note ? 'background:#eeeeec;color:#5a5c60;' : 'background:transparent;color:#c5c6c8;')),
+    };
+  }
+
+  dateBadgeFor(dateKey) {
+    if (dateKey === this.today) return 'Hoje';
+    if (dateKey === this.tomorrow) return 'Amanhã';
+    const d = this.parseKey(dateKey);
+    return d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
+  }
+
+  THEMES = {
+    'Grafite':   { ink: '#1c1d1f', bg: '#ececea', surface: '#ffffff' },
+    'Azul-noite':{ ink: '#22344d', bg: '#e8edf3', surface: '#ffffff' },
+    'Sépia':     { ink: '#43362a', bg: '#efe8dc', surface: '#fffdf8' },
+    'Vibrante':  { ink: '#e0197a', bg: '#fff0f7', surface: '#ffffff' },
+    'Azul vibrante': { ink: '#0b5fff', bg: '#eaf1ff', surface: '#ffffff' },
+    'Roxo vibrante': { ink: '#6d28d9', bg: '#e5d9f7', surface: '#ffffff' },
+    'Preto e branco': { ink: '#111111', bg: '#f2f2f2', surface: '#ffffff' },
+    'Alto contraste': { ink: '#000000', bg: '#ffe600', surface: '#ffffff' },
+    'Verde musgo': { ink: '#3f5a3f', bg: '#e2e6d4', surface: '#fbfaf5' },
+  };
+
+  renderVals() {
+    const S = this.state;
+    const all = S.tasks || [];
+
+    const theme = this.THEMES[this.props.theme] || this.THEMES['Grafite'];
+    const density = this.props.density === 'Compacto' ? 'Compacto' : 'Confortável';
+    const rowPad = density === 'Compacto' ? '9px 18px' : '15px 18px';
+    const rowGap = density === 'Compacto' ? '10px' : '13px';
+    const titleFace = this.props.titleFace || 'Serif';
+    const titleFont = titleFace === 'Sans' ? "'Inter',system-ui,sans-serif" : "'Newsreader',serif";
+    const titleWeight = titleFace === 'Sans' ? 600 : 500;
+    const ink = theme.ink;
+
+    // recurring tasks generate their own occurrence each day, so only plain (non-recurring)
+    // overdue tasks roll forward into "hoje"
+    const carryOverPlain = all.filter(t => t.repeat === 'none' && t.date < this.today && !t.done).map(t => this.toOcc(t, t.date));
+    const carryOverRecurring = [];
+    const LOOKBACK_DAYS = 14;
+    all.filter(t => t.repeat !== 'none').forEach(t => {
+      for (let back = 1; back <= LOOKBACK_DAYS; back++) {
+        const dKey = this.key(this.addDays(this.parseKey(this.today), -back));
+        if (dKey < t.date) break;
+        if (this.occursOn(t, dKey) && !this.isDoneOn(t, dKey)) {
+          carryOverRecurring.push(this.toOcc(t, dKey));
+        }
+      }
+    });
+    const carryOver = [...carryOverPlain, ...carryOverRecurring];
+    const todayOcc = this.expand(this.today, all);
+    const tomorrowOcc = this.expand(this.tomorrow, all);
+    const timeTasksSourceToday = [...carryOver, ...todayOcc].filter(t => S.filter === 'Todos' || t.cat === S.filter);
+    const horarioDateKey = S.horarioDate || this.today;
+    const timeTasksSource = horarioDateKey === this.today
+      ? timeTasksSourceToday
+      : this.expand(horarioDateKey, all).filter(t => S.filter === 'Todos' || t.cat === S.filter);
+
+    // flattened occurrence sets for the week (today..+6) and the visible month, used by
+    // both the calendar/week rendering below AND the progress card / filter counts
+    const weekDateKeys = [0,1,2,3,4,5,6].map(o => this.key(this.addDays(this.parseKey(this.today), o)));
+    const semanaOccAll = weekDateKeys.flatMap(dk => this.expand(dk, all));
+
+    const todayDForMonth = this.parseKey(this.today);
+    const viewMonthDateForOcc = new Date(todayDForMonth.getFullYear(), todayDForMonth.getMonth() + S.monthOffset, 1);
+    const mesY = viewMonthDateForOcc.getFullYear(), mesM = viewMonthDateForOcc.getMonth();
+    const mesDaysInMonth = new Date(mesY, mesM + 1, 0).getDate();
+    const monthDateKeys = []; for (let dn = 1; dn <= mesDaysInMonth; dn++) monthDateKeys.push(this.key(new Date(mesY, mesM, dn)));
+    const mesOccAll = monthDateKeys.flatMap(dk => this.expand(dk, all));
+
+    // flattened occurrence set for the whole visible year
+    const yearForOcc = todayDForMonth.getFullYear() + S.yearOffset;
+    const yearDateKeys = [];
+    for (let mm = 0; mm < 12; mm++) {
+      const dim = new Date(yearForOcc, mm + 1, 0).getDate();
+      for (let dd = 1; dd <= dim; dd++) yearDateKeys.push(this.key(new Date(yearForOcc, mm, dd)));
+    }
+    const anoOccAll = yearDateKeys.flatMap(dk => this.expand(dk, all));
+
+    let viewTasks;
+    if (S.view === 'amanha') viewTasks = tomorrowOcc;
+    else if (S.view === 'hoje') viewTasks = [...carryOver, ...todayOcc];
+    else if (S.view === 'semana') viewTasks = semanaOccAll;
+    else if (S.view === 'mes') viewTasks = mesOccAll;
+    else if (S.view === 'ano') viewTasks = anoOccAll;
+    else if (S.view === 'horario') viewTasks = timeTasksSource;
+    else viewTasks = [];
+    const carriedCount = S.view === 'hoje' ? carryOver.length : 0;
+
+    // progress for current view
+    const doneCount = viewTasks.filter(t => t.done).length;
+    const total = viewTasks.length;
+    const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+    // category filter within the view
+    let filtered = S.filter === 'Todos' ? viewTasks : viewTasks.filter(t => t.cat === S.filter);
+    if (S.hideDone) filtered = filtered.filter(t => !t.done);
+    const ordered = [...filtered].sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;          // incomplete first
+      const ac = a.date < this.today ? 0 : 1, bc = b.date < this.today ? 0 : 1;
+      if (ac !== bc) return ac - bc;                           // carried first
+      const pw = (t) => (this.PRIORITY[t.priority] || this.PRIORITY.media).weight;
+      if (pw(a) !== pw(b)) return pw(a) - pw(b);               // priority: alta, média, baixa
+      if (a.time && b.time) return a.time.localeCompare(b.time);
+      if (a.time) return -1;                                   // timed tasks before untimed
+      if (b.time) return 1;
+      return 0;
+    });
+
+    const dateLabel = this.parseKey(this.today).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    const catStyle = (name, active) => {
+      const c = this.catColor(name);
+      return `width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:0;cursor:pointer;transition:all .15s;` +
+        (active ? `background:${c};box-shadow:0 0 0 2px ${c}33;` : `background:${c}26;`);
+    };
+    const categories = S.categories || this.DEFAULT_CATEGORIES;
+
+    // day switcher badges = remaining (not done), independent of the active category filter
+    const remainingHoje = [...carryOver, ...todayOcc].filter(t => !t.done).length;
+    const remainingAmanha = tomorrowOcc.filter(t => !t.done).length;
+    const remainingSemana = semanaOccAll.filter(t => !t.done).length;
+    const remainingAno = anoOccAll.filter(t => !t.done).length;
+
+    // week groups: today .. today+6
+    const weekGroups = [0,1,2,3,4,5,6].map(offset => {
+      const d = this.addDays(this.parseKey(this.today), offset);
+      const dKey = this.key(d);
+      const dayTasksRaw = this.expand(dKey, all).filter(t => S.filter === 'Todos' || t.cat === S.filter);
+      const dayTasks = [...dayTasksRaw].sort((a,b) => {
+          if (a.done !== b.done) return a.done ? 1 : -1;
+          if (a.time && b.time) return a.time.localeCompare(b.time);
+          if (a.time) return -1;
+          if (b.time) return 1;
+          return 0;
+        });
+      const label = offset === 0 ? 'Hoje' : offset === 1 ? 'Amanhã' : this.DOW_SHORT[d.getDay()];
+      return {
+        label,
+        dateLabel: d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }),
+        countLabel: dayTasks.length ? `${dayTasks.filter(t=>t.done).length}/${dayTasks.length}` : '',
+        hasTasks: dayTasks.length > 0,
+        isEmpty: dayTasks.length === 0,
+        tasks: dayTasks.map(t => this.buildTaskRow(t, S, ink)),
+        quickAddValue: this.getWeekDraft(dKey).title,
+        onQuickAddInput: (e) => this.setWeekDraft(dKey, e.target.value),
+        onQuickAddKey: (e) => { if (e.key === 'Enter') this.addTaskForDate(dKey); },
+        quickAdd: () => this.addTaskForDate(dKey),
+        quickAddBtnStyle: `flex:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;` +
+          (this.getWeekDraft(dKey).title.trim() ? `background:${ink};color:#fff;` : 'background:#eeeeec;color:#b3b4b7;'),
+        quickAddCat: this.getWeekDraft(dKey).cat,
+        cycleQuickAddCat: () => this.cycleWeekDraftCat(dKey),
+        quickAddTime: this.getWeekDraft(dKey).time,
+        onQuickAddTimeInput: (e) => this.patchWeekDraft(dKey, { time: e.target.value }),
+        quickAddRepeat: this.getWeekDraft(dKey).repeat === 'none' ? '↻' : (this.getWeekDraft(dKey).repeat === 'diaria' ? '↻ Diária' : '↻ Semanal'),
+        cycleQuickAddRepeat: () => this.cycleWeekDraftRepeat(dKey),
+        quickAddRepeatBtnStyle: `flex:none;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:500;cursor:pointer;` +
+          (this.getWeekDraft(dKey).repeat !== 'none' ? `background:${ink}14;color:${ink};` : 'background:#eeeeec;color:#9a9b9f;'),
+      };
+    });
+
+    // ---- month calendar ----
+    const todayD = this.parseKey(this.today);
+    const viewMonthDate = new Date(todayD.getFullYear(), todayD.getMonth() + S.monthOffset, 1);
+    const y = viewMonthDate.getFullYear(), m = viewMonthDate.getMonth();
+    const firstDow = new Date(y, m, 1).getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const selectedDate = S.selectedDate || this.today;
+
+    const monthCells = [];
+    for (let i = 0; i < firstDow; i++) monthCells.push(null);
+    for (let dnum = 1; dnum <= daysInMonth; dnum++) {
+      const dKey = this.key(new Date(y, m, dnum));
+      const dayTasks = this.expand(dKey, all);
+      const isToday = dKey === this.today;
+      const isSelected = dKey === selectedDate;
+      monthCells.push({
+        num: String(dnum),
+        select: () => this.setState({ selectedDate: dKey }),
+        hasDot: dayTasks.length > 0,
+        dotStyle: `width:4px;height:4px;border-radius:50%;margin:2px auto 0;background:${isSelected ? '#fff' : ink};opacity:${isSelected?1:.55};`,
+        numStyle: `font-size:13px;font-weight:${isToday?700:500};color:${isSelected ? '#fff' : (isToday ? ink : '#4a4c50')};`,
+        style: `aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;` +
+          (isSelected ? `background:${ink};` : isToday ? `background:${ink}14;` : 'background:transparent;'),
+      });
+    }
+    // pad trailing cells to complete the last week row
+    while (monthCells.length % 7 !== 0) monthCells.push(null);
+
+    const monthDaysList = [];
+    for (let dnum = 1; dnum <= daysInMonth; dnum++) {
+      const dKey = this.key(new Date(y, m, dnum));
+      const isToday = dKey === this.today;
+      const dayTasksRaw = this.expand(dKey, all).filter(t => S.filter === 'Todos' || t.cat === S.filter);
+      const dayTasks = [...dayTasksRaw].sort((a,b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        if (a.time && b.time) return a.time.localeCompare(b.time);
+        if (a.time) return -1;
+        if (b.time) return 1;
+        return 0;
+      });
+      monthDaysList.push({
+        label: String(dnum),
+        dow: this.DOW_SHORT[new Date(y, m, dnum).getDay()],
+        headerBg: theme.bg,
+        headerColor: isToday ? ink : '#1c1d1f',
+        countLabel: dayTasks.length ? `${dayTasks.filter(t=>t.done).length}/${dayTasks.length}` : '',
+        hasTasks: dayTasks.length > 0,
+        isEmpty: dayTasks.length === 0,
+        tasks: dayTasks.map(t => this.buildTaskRow(t, S, ink)),
+        quickAddValue: this.getWeekDraft(dKey).title,
+        onQuickAddInput: (e) => this.setWeekDraft(dKey, e.target.value),
+        onQuickAddKey: (e) => { if (e.key === 'Enter') this.addTaskForDate(dKey); },
+        quickAdd: () => this.addTaskForDate(dKey),
+        quickAddBtnStyle: `flex:none;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;` +
+          (this.getWeekDraft(dKey).title.trim() ? `background:${ink};color:#fff;` : 'background:#eeeeec;color:#b3b4b7;'),
+        quickAddCat: this.getWeekDraft(dKey).cat,
+        cycleQuickAddCat: () => this.cycleWeekDraftCat(dKey),
+        quickAddTime: this.getWeekDraft(dKey).time,
+        onQuickAddTimeInput: (e) => this.patchWeekDraft(dKey, { time: e.target.value }),
+        quickAddRepeat: this.getWeekDraft(dKey).repeat === 'none' ? '↻' : (this.getWeekDraft(dKey).repeat === 'diaria' ? '↻ Diária' : '↻ Semanal'),
+        cycleQuickAddRepeat: () => this.cycleWeekDraftRepeat(dKey),
+        quickAddRepeatBtnStyle: `flex:none;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:500;cursor:pointer;` +
+          (this.getWeekDraft(dKey).repeat !== 'none' ? `background:${ink}14;color:${ink};` : 'background:#eeeeec;color:#9a9b9f;'),
+      });
+    }
+
+    const selectedDayTasksList = this.expand(selectedDate, all)
+      .sort((a,b) => {
+        if (a.done !== b.done) return a.done ? 1 : -1;
+        if (a.time && b.time) return a.time.localeCompare(b.time);
+        if (a.time) return -1; if (b.time) return 1;
+        return 0;
+      });
+    const selDateObj = this.parseKey(selectedDate);
+    const selLabelRaw = selDateObj.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    // ---- year overview (12 mini calendars) ----
+    const yearMonths = [];
+    for (let mm = 0; mm < 12; mm++) {
+      const mFirstDow = new Date(yearForOcc, mm, 1).getDay();
+      const mDaysInMonth = new Date(yearForOcc, mm + 1, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < mFirstDow; i++) cells.push({ style: 'aspect-ratio:1;', select: () => {} });
+      for (let dnum = 1; dnum <= mDaysInMonth; dnum++) {
+        const dKey = this.key(new Date(yearForOcc, mm, dnum));
+        const has = this.expand(dKey, all).length > 0;
+        const isToday = dKey === this.today;
+        cells.push({
+          select: () => {
+            const diffMonths = (yearForOcc - todayDForMonth.getFullYear()) * 12 + (mm - todayDForMonth.getMonth());
+            this.setState({ view: 'mes', monthOffset: diffMonths, selectedDate: dKey, filter: 'Todos' });
+          },
+          style: `aspect-ratio:1;border-radius:3px;cursor:pointer;` +
+            (isToday ? `background:${ink};` : has ? `background:${ink}55;` : 'background:#eeeeec;'),
+        });
+      }
+      yearMonths.push({
+        label: this.MONTHS_FULL[mm].slice(0, 3),
+        openMonth: () => {
+          const diffMonths = (yearForOcc - todayDForMonth.getFullYear()) * 12 + (mm - todayDForMonth.getMonth());
+          this.setState({ view: 'mes', monthOffset: diffMonths, filter: 'Todos' });
+        },
+        cells,
+      });
+    }
+
+    // ---- horário do dia (hour-by-hour timeline for today) ----
+    const untimedHorario = timeTasksSource.filter(t => !t.time)
+      .sort((a, b) => (a.done === b.done) ? 0 : a.done ? 1 : -1)
+      .map(t => this.taskRow(t, { ink }));
+    const hourRows = [];
+    for (let h = 6; h <= 23; h++) {
+      const items = timeTasksSource.filter(t => t.time && parseInt(t.time.slice(0, 2), 10) === h)
+        .sort((a, b) => a.time.localeCompare(b.time));
+      hourRows.push({ hourLabel: String(h).padStart(2, '0') + ':00', hasItems: items.length > 0, items: items.map(t => this.taskRow(t, { ink })) });
+    }
+
+    // ---- search (crosses all dates/views) ----
+    const q = S.searchQuery.trim().toLowerCase();
+    const isSearching = q.length > 0;
+    const searchMatches = isSearching ? all.filter(t =>
+      t.title.toLowerCase().includes(q) || (t.note && t.note.toLowerCase().includes(q))
+    ).sort((a,b) => a.date.localeCompare(b.date) || (a.time||'').localeCompare(b.time||'')) : [];
+
+    const printDateObj = new Date();
+    return {
+      pageBg: theme.bg, surface: theme.surface, ink, titleFont, titleWeight,
+      showAuthLoading: S.authState === 'loading',
+      showLogin: S.authState === 'signedOut',
+      showApp: S.authState === 'signedIn',
+      authEmail: S.authEmail,
+      authPassword: S.authPassword,
+      hasAuthError: !!S.authError,
+      authError: S.authError,
+      onAuthEmailInput: this.onAuthEmailInput,
+      onAuthPasswordInput: this.onAuthPasswordInput,
+      onAuthPasswordKey: this.onAuthPasswordKey,
+      signInGoogle: this.signInGoogle,
+      signInEmail: this.signInEmail,
+      signUpEmail: this.signUpEmail,
+      exportPdf: this.exportPdf,
+      exportData: this.exportData,
+      onImportFile: this.onImportFile,
+      showImportMsg: !!S.importMsg,
+      importMsg: S.importMsg,
+      importMsgBg: S.importMsg.startsWith('Importado') ? '#eaf7ee' : '#fbe9e6',
+      importMsgBorder: S.importMsg.startsWith('Importado') ? '#c8ead2' : '#f0c8c0',
+      importMsgColor: S.importMsg.startsWith('Importado') ? '#1f6b3a' : '#8a3826',
+      undo: this.undo,
+      canUndo: S.canUndo,
+      searchInputRef: this.searchInputRef,
+      composeInputRef: this.composeInputRef,
+      showKeyHelp: S.showKeyHelp,
+      toggleKeyHelp: () => this.setState(s => ({ showKeyHelp: !s.showKeyHelp })),
+      keyShortcuts: [
+        { keys: '1–6', desc: 'Trocar de visão (Hoje, Amanhã, Semana, Mês, Ano, Horários)' },
+        { keys: 'N', desc: 'Focar no campo de nova tarefa' },
+        { keys: '/', desc: 'Focar na busca' },
+        { keys: 'Ctrl/⌘ + Z', desc: 'Desfazer última ação' },
+        { keys: 'Esc', desc: 'Fechar busca / campos' },
+        { keys: '?', desc: 'Mostrar/ocultar esta ajuda' },
+      ],
+      printLabel: S.view === 'mes' ? this.parseKey(selectedDate).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+        : S.view === 'semana' ? 'Semana' : S.view === 'amanha' ? 'Amanhã' : 'Hoje',
+      printDate: printDateObj.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' }),
+      searchQuery: S.searchQuery,
+      onSearchInput: (e) => this.setState({ searchQuery: e.target.value }),
+      clearSearch: () => this.setState({ searchQuery: '' }),
+      isSearching, isNotSearching: !isSearching,
+      hasSearchResults: searchMatches.length > 0,
+      noSearchResults: searchMatches.length === 0,
+      searchResults: searchMatches.map(t => ({ ...this.taskRow(this.toOcc(t, t.date), { ink }), dateBadge: this.dateBadgeFor(t.date) })),
+      isSemana: S.view === 'semana',
+      isMes: S.view === 'mes',
+      isAno: S.view === 'ano',
+      isHorario: S.view === 'horario',
+      showCompose: S.view !== 'semana' && S.view !== 'mes' && S.view !== 'ano',
+      showFlatList: S.view !== 'semana' && S.view !== 'mes' && S.view !== 'ano' && S.view !== 'horario',
+      hasUntimedHorario: untimedHorario.length > 0,
+      untimedHorario,
+      horarioDateValue: horarioDateKey,
+      horarioDateLabel: (() => {
+        const lbl = this.parseKey(horarioDateKey).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+        const capped = lbl.charAt(0).toUpperCase() + lbl.slice(1);
+        return horarioDateKey === this.today ? `${capped} (hoje)` : capped;
+      })(),
+      onHorarioDateInput: (e) => this.setState({ horarioDate: e.target.value || null }),
+      prevHorarioDay: () => this.setState({ horarioDate: this.key(this.addDays(this.parseKey(horarioDateKey), -1)) }),
+      nextHorarioDay: () => this.setState({ horarioDate: this.key(this.addDays(this.parseKey(horarioDateKey), 1)) }),
+      hourRows,
+      yearLabel: String(yearForOcc),
+      yearMonths,
+      prevYear: () => this.setState(s => ({ yearOffset: s.yearOffset - 1 })),
+      nextYear: () => this.setState(s => ({ yearOffset: s.yearOffset + 1 })),
+      groupHeaderBg: theme.bg,
+      weekGroups,
+      monthLabel: this.MONTHS_FULL[m] + ' ' + y,
+      monthDow: this.DOW_SHORT,
+      monthListMode: S.monthListMode,
+      monthGridMode: !S.monthListMode,
+      monthDaysList,
+      setMonthGrid: () => this.setState({ monthListMode: false }),
+      setMonthList: () => this.setState({ monthListMode: true }),
+      monthGridBtnStyle: `padding:5px 12px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;` +
+        (!S.monthListMode ? `background:${theme.surface};color:#1c1d1f;box-shadow:0 1px 2px rgba(0,0,0,.08);` : 'color:#86888c;'),
+      monthListBtnStyle: `padding:5px 12px;border-radius:7px;font-size:12px;font-weight:500;cursor:pointer;` +
+        (S.monthListMode ? `background:${theme.surface};color:#1c1d1f;box-shadow:0 1px 2px rgba(0,0,0,.08);` : 'color:#86888c;'),
+      monthCells: monthCells.map(c => c || { num: '', select: () => {}, hasDot: false, dotStyle: '', numStyle: '', style: '' }),
+      prevMonth: () => this.setState(s => ({ monthOffset: s.monthOffset - 1 })),
+      nextMonth: () => this.setState(s => ({ monthOffset: s.monthOffset + 1 })),
+      selectedDayLabel: selLabelRaw.charAt(0).toUpperCase() + selLabelRaw.slice(1),
+      selectedHasTasks: selectedDayTasksList.length > 0,
+      selectedIsEmpty: selectedDayTasksList.length === 0,
+      selectedDayTasks: selectedDayTasksList.map(t => this.buildTaskRow(t, S, ink)),
+      greeting: S.view === 'mes' ? 'Seu mês' : S.view === 'semana' ? 'Sua semana' : S.view === 'amanha' ? 'Planejando amanhã' : 'Bom dia, Agnaldo',
+      dateLabel: dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1),
+      progressLabel: total ? `${doneCount} de ${total} concluídas` : 'Nenhuma tarefa',
+      percentLabel: total ? `${pct}%` : '—',
+      progressBarStyle: `height:100%;width:${pct}%;background:${ink};border-radius:3px;transition:width .3s ease;`,
+      rowInnerStyle: `display:flex;align-items:flex-start;gap:${rowGap};padding:${rowPad};`,
+
+      days: [
+        { id: 'hoje', name: 'Hoje', badge: remainingHoje },
+        { id: 'amanha', name: 'Amanhã', badge: remainingAmanha },
+        { id: 'semana', name: 'Semana', badge: remainingSemana },
+        { id: 'mes', name: 'Mês', badge: 0 },
+        { id: 'ano', name: 'Ano', badge: remainingAno },
+        { id: 'horario', name: 'Horários', badge: remainingHoje },
+      ].map(d => {
+        const active = S.view === d.id;
+        return {
+          name: d.name,
+          hasBadge: d.badge > 0,
+          badge: String(d.badge),
+          badgeStyle: `font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;background:${active ? 'rgba(255,255,255,.2)' : '#cfcfcd'};color:${active ? '#fff' : '#6a6c70'};`,
+          select: () => this.setState({ view: d.id, filter: 'Todos', editingId: null }),
+          style: `display:flex;align-items:center;gap:7px;padding:8px 16px;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;` +
+            (active ? `background:${ink};color:#fff;` : 'background:transparent;color:#6a6c70;'),
+        };
+      }),
+
+      draftTitle: S.draftTitle,
+      draftDateValue: S.draftDate || this.targetDate(),
+      onDraftDateInput: (e) => this.setState({ draftDate: e.target.value }),
+      draftTimeValue: S.draftTime || '',
+      onDraftTimeInput: (e) => this.setState({ draftTime: e.target.value }),
+      composePlaceholder: S.view === 'amanha' ? 'Adicionar para amanhã e apertar Enter…' : 'Adicionar para hoje e apertar Enter…',
+      onDraftInput: (e) => this.setState({ draftTitle: e.target.value }),
+      onDraftKey: (e) => { if (e.key === 'Enter') this.addTask(); },
+      composeDotStyle: `width:9px;height:9px;border-radius:50%;flex:none;background:${this.catColor(S.draftCat)};`,
+      composeCats: categories.map(cat => ({
+        name: cat.name, select: () => this.setState({ draftCat: cat.name }), style: catStyle(cat.name, S.draftCat === cat.name),
+      })),
+      openCatForm: () => this.setState({ showCatForm: true, newCatName: '', newCatColor: this.CAT_PALETTE[categories.length % this.CAT_PALETTE.length] }),
+      closeCatForm: () => this.setState({ showCatForm: false }),
+      showCatForm: S.showCatForm,
+      newCatName: S.newCatName,
+      onNewCatNameInput: (e) => this.setState({ newCatName: e.target.value }),
+      onNewCatNameKey: (e) => { if (e.key === 'Enter') this.addCategory(); },
+      addCategory: this.addCategory,
+      catPalette: this.CAT_PALETTE.map(color => ({
+        color,
+        select: () => this.setState({ newCatColor: color }),
+        style: `width:22px;height:22px;border-radius:7px;background:${color};cursor:pointer;` + (S.newCatColor === color ? `box-shadow:0 0 0 2px #fff, 0 0 0 4px ${color};` : ''),
+      })),
+      addCatBtnStyle: `flex:none;padding:7px 14px;border-radius:9px;font-size:12.5px;font-weight:500;cursor:pointer;` +
+        (S.newCatName.trim() ? `background:${ink};color:#fff;` : 'background:#eeeeec;color:#b3b4b7;'),
+      addBtnStyle: `flex:none;padding:10px 16px;border-radius:11px;font-size:13.5px;font-weight:500;cursor:pointer;` +
+        (S.draftTitle.trim() ? `background:${ink};color:#fff;` : 'background:#eeeeec;color:#b3b4b7;'),
+      addTask: this.addTask,
+      cycleRepeat: this.cycleRepeat,
+      repeatTitle: S.draftRepeat === 'none' ? 'Não repete — clique para tornar recorrente' : `Repete: ${this.REPEAT_LABELS[S.draftRepeat]} — clique para mudar`,
+      repeatBtnStyle: `flex:none;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px;cursor:pointer;` +
+        (S.draftRepeat !== 'none' ? `background:${ink}14;color:${ink};` : 'background:transparent;color:#c5c6c8;'),
+      cyclePriority: this.cyclePriority,
+      priorityTitle: `Prioridade: ${this.PRIORITY[S.draftPriority].label} — clique para mudar`,
+      priorityBtnStyle: `flex:none;width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;` +
+        (S.draftPriority !== 'media' ? `background:${this.PRIORITY[S.draftPriority].color}1a;color:${this.PRIORITY[S.draftPriority].color};` : 'background:transparent;color:#c5c6c8;'),
+
+      filters: ['Todos', ...categories.map(c => c.name)].map(name => {
+        const count = name === 'Todos' ? viewTasks.length : viewTasks.filter(t => t.cat === name).length;
+        const active = S.filter === name;
+        return {
+          name, count: String(count),
+          select: () => this.setState({ filter: name }),
+          style: `display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:11px;font-size:13.5px;font-weight:500;cursor:pointer;border:1px solid ${active ? ink : '#e0e0de'};` +
+            (active ? `background:${ink};color:#fff;` : `background:${theme.surface};color:#5a5c60;`),
+          countStyle: `font-size:11px;font-weight:600;padding:1px 6px;border-radius:6px;background:${active ? 'rgba(255,255,255,.2)' : '#eeeeec'};color:${active ? '#fff' : '#9a9b9f'};`,
+        };
+      }),
+
+      showCarryBanner: carriedCount > 0,
+      showPermissionBanner: S.permissionDenied,
+      testNotification: this.testNotification,
+      carryLabel: carriedCount === 1 ? '1 tarefa não concluída foi trazida de um dia anterior.' : `${carriedCount} tarefas não concluídas foram trazidas de dias anteriores.`,
+
+      hasTasks: ordered.length > 0,
+      isEmpty: ordered.length === 0,
+      emptyTitle: S.view === 'amanha' ? 'Amanhã ainda está livre' : (total === 0 ? 'Tudo limpo por hoje' : 'Nada nesta categoria'),
+      emptyHint: S.view === 'amanha' ? 'Adiante uma tarefa adicionando-a acima.' : (total === 0 ? 'Adicione sua primeira tarefa acima.' : 'Escolha outra categoria ou adicione algo novo.'),
+      hasDone: doneCount > 0,
+      clearDone: this.clearDone,
+      clearAll: this.clearAll,
+      hideDone: S.hideDone,
+      toggleHideDone: () => this.setState(s => ({ hideDone: !s.hideDone })),
+      hideDoneLabel: S.hideDone ? '☑ Concluídas ocultas' : 'Ocultar concluídas',
+      hideDoneBtnStyle: `font-size:12.5px;font-weight:500;cursor:pointer;padding:6px 10px;border-radius:8px;border:1px solid ${S.hideDone ? ink : '#e0e0de'};` +
+        (S.hideDone ? `color:${ink};background:${ink}12;` : 'color:#5a5c60;background:transparent;'),
+
+      tasks: ordered.map(t => this.buildTaskRow(t, S, ink)),
+    };
+  }
+}
+</script>
+</body>
+</html>
